@@ -1,0 +1,633 @@
+package com.example.ui.screens
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.domain.CoolOffCalculators
+import com.example.notifications.CoolOffReminderScheduler
+import com.example.ui.CoolOffUiState
+import com.example.ui.theme.MonoMediumStyle
+
+private val defaultCooldownChoices = listOf(24, 48, 72, 168)
+private val currencyChoices = listOf("€", "CHF", "$")
+
+@Composable
+fun SettingsScreen(
+  uiState: CoolOffUiState,
+  onSaveHourlyWage: (Long) -> Unit,
+  onSaveFreeIncomeProfile: (
+    monthlyNetCents: Long,
+    monthlyFixedCostsCents: Long,
+    weeklyWorkHours: Double,
+    dailyCommuteMinutes: Int,
+    workDaysPerWeek: Int,
+  ) -> Unit,
+  onSelectDefaultCooldown: (Int) -> Unit,
+  onSelectCurrency: (String) -> Unit,
+  onSaveGoal: (String, Long) -> Unit,
+  onSetDiscreetMode: (Boolean) -> Unit,
+  onSetNotificationsEnabled: (Boolean) -> Unit,
+  buildExportCsv: () -> String,
+  buildExportJson: () -> String,
+  onImportBackupJson: (String) -> Unit,
+  onShowToast: (String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val settings = uiState.settings
+  val context = LocalContext.current
+
+  var wageText by remember(settings.hourlyWageCents) {
+    mutableStateOf(String.format("%.2f", settings.hourlyWageCents / 100.0).replace('.', ','))
+  }
+  var monthlyNetText by remember(settings.monthlyNetCents) {
+    mutableStateOf(if (settings.monthlyNetCents > 0L) (settings.monthlyNetCents / 100L).toString() else "")
+  }
+  var fixedCostsText by remember(settings.monthlyFixedCostsCents) {
+    mutableStateOf(if (settings.monthlyFixedCostsCents > 0L) (settings.monthlyFixedCostsCents / 100L).toString() else "")
+  }
+  var weeklyHoursText by remember(settings.weeklyWorkHours) {
+    mutableStateOf(
+      if (settings.weeklyWorkHours % 1.0 == 0.0) settings.weeklyWorkHours.toInt().toString()
+      else settings.weeklyWorkHours.toString().replace('.', ',')
+    )
+  }
+  var commuteMinutesText by remember(settings.dailyCommuteMinutes) {
+    mutableStateOf(if (settings.dailyCommuteMinutes > 0) settings.dailyCommuteMinutes.toString() else "0")
+  }
+  var workDaysText by remember(settings.workDaysPerWeek) {
+    mutableStateOf(settings.workDaysPerWeek.toString())
+  }
+  var goalName by remember(settings.savingsGoalName) { mutableStateOf(settings.savingsGoalName) }
+  var goalTargetText by remember(settings.savingsGoalCents) {
+    mutableStateOf(
+      if (settings.savingsGoalCents > 0L) (settings.savingsGoalCents / 100L).toString() else ""
+    )
+  }
+
+  val previewFreeWage = remember(
+    monthlyNetText,
+    fixedCostsText,
+    weeklyHoursText,
+    commuteMinutesText,
+    workDaysText,
+  ) {
+    val net = CoolOffCalculators.parsePriceToCents(monthlyNetText) ?: return@remember null
+    val fixed = CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: 0L
+    val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull() ?: return@remember null
+    val commute = commuteMinutesText.toIntOrNull() ?: 0
+    val days = (workDaysText.toIntOrNull() ?: 5).coerceIn(1, 7)
+    CoolOffCalculators.computeFreeHourlyWageCents(net, fixed, wk, commute, days)
+  }
+
+  val notificationPermissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission(),
+  ) { granted ->
+    if (granted) {
+      onSetNotificationsEnabled(true)
+    } else {
+      onSetNotificationsEnabled(false)
+      onShowToast("Benachrichtigungs-Berechtigung wurde abgelehnt")
+    }
+  }
+
+  val exportCsvLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.CreateDocument("text/csv"),
+  ) { uri ->
+    if (uri != null) {
+      runCatching {
+        context.contentResolver.openOutputStream(uri)?.use { stream ->
+          stream.write(buildExportCsv().toByteArray(Charsets.UTF_8))
+        }
+      }.onSuccess {
+        onShowToast("CSV-Export gespeichert")
+      }.onFailure {
+        onShowToast("CSV-Export fehlgeschlagen")
+      }
+    }
+  }
+
+  val exportJsonLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.CreateDocument("application/json"),
+  ) { uri ->
+    if (uri != null) {
+      runCatching {
+        context.contentResolver.openOutputStream(uri)?.use { stream ->
+          stream.write(buildExportJson().toByteArray(Charsets.UTF_8))
+        }
+      }.onSuccess {
+        onShowToast("JSON-Backup gespeichert")
+      }.onFailure {
+        onShowToast("JSON-Export fehlgeschlagen")
+      }
+    }
+  }
+
+  val importJsonLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument(),
+  ) { uri ->
+    if (uri != null) {
+      runCatching {
+        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+          it.readText()
+        } ?: error("Leere Datei")
+      }.onSuccess { content ->
+        onImportBackupJson(content)
+      }.onFailure {
+        onShowToast("Import fehlgeschlagen")
+      }
+    }
+  }
+
+  LazyColumn(
+    modifier = modifier.fillMaxSize(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    item(key = "settings_header") {
+      Text(
+        text = "Rechner & Tresor",
+        style = MaterialTheme.typography.headlineLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier
+          .widthIn(max = 640.dp)
+          .fillMaxWidth()
+          .padding(horizontal = 4.dp, vertical = 2.dp),
+      )
+    }
+
+    item(key = "wage_card") {
+      Card(
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+      ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+              imageVector = Icons.Rounded.Calculate,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = if (settings.useFreeIncomeMode) {
+                "Frei verfügbarer Stundenlohn aktiv"
+              } else {
+                "Lebenszeit-Stundenlohn"
+              },
+              style = MaterialTheme.typography.titleMedium,
+            )
+          }
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "100 ${settings.currencySymbol} kosten dich aktuell ${CoolOffCalculators.formatWorkTime(10_000L, settings.hourlyWageCents)}.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.secondary,
+          )
+
+          Spacer(modifier = Modifier.height(12.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            OutlinedTextField(
+              value = wageText,
+              onValueChange = { wageText = it },
+              label = { Text("Direkter Satz / Std. (${settings.currencySymbol})") },
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+              modifier = Modifier
+                .weight(1f)
+                .testTag("settings_wage_input"),
+            )
+            Button(
+              onClick = {
+                CoolOffCalculators.parsePriceToCents(wageText)?.let { onSaveHourlyWage(it) }
+              },
+              modifier = Modifier
+                .heightIn(min = 52.dp)
+                .testTag("settings_save_wage_button"),
+            ) {
+              Text("Setzen")
+            }
+          }
+
+          Spacer(modifier = Modifier.height(14.dp))
+          Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+              Text(
+                text = "„Frei verfügbarer“ Stundenlohn (ehrlicher Maßstab)",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = "Zieht Fixkosten (Miete, Strom, Verträge) ab und rechnet deinen Arbeitsweg zur echten Lebenszeit.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Spacer(modifier = Modifier.height(10.dp))
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                  value = monthlyNetText,
+                  onValueChange = { monthlyNetText = it },
+                  label = { Text("Monatsnetto") },
+                  placeholder = { Text("2500") },
+                  singleLine = true,
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  modifier = Modifier
+                    .weight(1f)
+                    .testTag("free_net_input"),
+                )
+                OutlinedTextField(
+                  value = fixedCostsText,
+                  onValueChange = { fixedCostsText = it },
+                  label = { Text("Fixkosten/Mt.") },
+                  placeholder = { Text("1350") },
+                  singleLine = true,
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  modifier = Modifier
+                    .weight(1f)
+                    .testTag("free_fixed_input"),
+                )
+              }
+              Spacer(modifier = Modifier.height(8.dp))
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                  value = weeklyHoursText,
+                  onValueChange = { weeklyHoursText = it },
+                  label = { Text("Std./Wo.") },
+                  singleLine = true,
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                  value = commuteMinutesText,
+                  onValueChange = { commuteMinutesText = it },
+                  label = { Text("Pendeln Min/T") },
+                  singleLine = true,
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                  modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                  value = workDaysText,
+                  onValueChange = { workDaysText = it },
+                  label = { Text("Tage/Wo.") },
+                  singleLine = true,
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                  modifier = Modifier.weight(0.85f),
+                )
+              }
+
+              previewFreeWage?.let { previewCents ->
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                  text = "Vorschau: ${CoolOffCalculators.formatMoneyWholeIfClean(previewCents, settings.currencySymbol)}/Std. frei → 120 ${settings.currencySymbol} = ${CoolOffCalculators.formatWorkTime(12_000L, previewCents)}",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.primary,
+                )
+              }
+
+              Spacer(modifier = Modifier.height(10.dp))
+              FilledTonalButton(
+                onClick = {
+                  val net = CoolOffCalculators.parsePriceToCents(monthlyNetText) ?: return@FilledTonalButton
+                  val fixed = CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: 0L
+                  val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull() ?: return@FilledTonalButton
+                  val commute = commuteMinutesText.toIntOrNull() ?: 0
+                  val days = (workDaysText.toIntOrNull() ?: 5).coerceIn(1, 7)
+                  onSaveFreeIncomeProfile(net, fixed, wk, commute, days)
+                },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 48.dp)
+                  .testTag("save_free_income_button"),
+              ) {
+                Text("Freien Stundenlohn übernehmen")
+              }
+            }
+          }
+        }
+      }
+    }
+
+    item(key = "preferences_card") {
+      Card(
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+      ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 52.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.Notifications,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Lokale Erinnerungen",
+                style = MaterialTheme.typography.titleSmall,
+              )
+              Text(
+                text = "Nach Ablauf der Abkühlzeit & beim 7-Tage-Check.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Switch(
+              checked = settings.notificationsEnabled,
+              onCheckedChange = { enable ->
+                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                  !CoolOffReminderScheduler.hasNotificationPermission(context)
+                ) {
+                  notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                  onSetNotificationsEnabled(enable)
+                }
+              },
+              modifier = Modifier.testTag("notifications_switch"),
+            )
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 52.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.VisibilityOff,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Diskret-Modus",
+                style = MaterialTheme.typography.titleSmall,
+              )
+              Text(
+                text = "Beträge im Tresor, Verlauf & Widget ausblenden.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Switch(
+              checked = settings.discreetMode,
+              onCheckedChange = onSetDiscreetMode,
+              modifier = Modifier.testTag("discreet_mode_switch"),
+            )
+          }
+
+          Spacer(modifier = Modifier.height(14.dp))
+          Text(
+            text = "Standard-Abkühlzeit",
+            style = MaterialTheme.typography.titleSmall,
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            defaultCooldownChoices.forEach { hours ->
+              FilterChip(
+                selected = settings.defaultCooldownHours == hours,
+                onClick = { onSelectDefaultCooldown(hours) },
+                label = { Text(CoolOffCalculators.formatCooldownLabel(hours)) },
+                modifier = Modifier.heightIn(min = 48.dp),
+              )
+            }
+          }
+
+          Spacer(modifier = Modifier.height(12.dp))
+          Text(
+            text = "Währung",
+            style = MaterialTheme.typography.titleSmall,
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            currencyChoices.forEach { symbol ->
+              FilterChip(
+                selected = settings.currencySymbol == symbol,
+                onClick = { onSelectCurrency(symbol) },
+                label = { Text(symbol, style = MonoMediumStyle) },
+                modifier = Modifier.heightIn(min = 48.dp),
+              )
+            }
+          }
+        }
+      }
+    }
+
+    item(key = "goal_card") {
+      Card(
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+      ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+              imageVector = Icons.Rounded.Flag,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.tertiary,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "Sparziel (optional)",
+              style = MaterialTheme.typography.titleMedium,
+            )
+          }
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "Jeder vermiedene Impulskauf füllt sichtbar dieses Ziel im Tresor.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Spacer(modifier = Modifier.height(10.dp))
+          OutlinedTextField(
+            value = goalName,
+            onValueChange = { goalName = it },
+            label = { Text("Wofür sparst du wirklich?") },
+            placeholder = { Text("z. B. Herbstreise, Notgroschen") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          OutlinedTextField(
+            value = goalTargetText,
+            onValueChange = { goalTargetText = it },
+            label = { Text("Zielbetrag (${settings.currencySymbol})") },
+            placeholder = { Text("800") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+          )
+          Spacer(modifier = Modifier.height(10.dp))
+          FilledTonalButton(
+            onClick = {
+              val cents = CoolOffCalculators.parsePriceToCents(goalTargetText) ?: 0L
+              onSaveGoal(goalName, cents)
+            },
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .testTag("settings_save_goal_button"),
+          ) {
+            Text("Sparziel speichern")
+          }
+        }
+      }
+    }
+
+    item(key = "export_card") {
+      Card(
+        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+      ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+              imageVector = Icons.Outlined.Lock,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "Backup & Open-Source-Portabilität",
+              style = MaterialTheme.typography.titleMedium,
+            )
+          }
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(
+            text = "100 % lokal ohne Account oder Cloud. Sichere oder übertrage deinen gesamten Tresor jederzeit als JSON oder CSV.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Spacer(modifier = Modifier.height(12.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            FilledTonalButton(
+              onClick = { exportJsonLauncher.launch("hourcost_backup.json") },
+              modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .testTag("export_json_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.Download,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("JSON-Backup", maxLines = 1)
+            }
+            OutlinedButton(
+              onClick = { importJsonLauncher.launch(arrayOf("application/json", "text/plain")) },
+              modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .testTag("import_json_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.Upload,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Import", maxLines = 1)
+            }
+          }
+          Spacer(modifier = Modifier.height(8.dp))
+          OutlinedButton(
+            onClick = { exportCsvLauncher.launch("hourcost_export.csv") },
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .testTag("export_csv_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.Download,
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Tabelle als CSV exportieren")
+          }
+        }
+      }
+    }
+  }
+}

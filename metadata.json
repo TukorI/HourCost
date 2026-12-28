@@ -1,0 +1,6 @@
+{
+  "name": "HourCost",
+  "description": "Offline 72-hour impulse-buy cooling vault that converts prices into real work hours.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

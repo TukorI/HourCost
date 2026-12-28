@@ -1,0 +1,4 @@
+Initial release of HourCost:
+• 72h impulse-buy cooling vault with live countdown
+• Direct & free-available hourly wage calculator (net minus fixed costs plus commute)
+• Share-link intake, offline WorkManager reminders, 7-day regret check, home-screen widget, discreet mode, and JSON/CSV backup

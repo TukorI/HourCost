@@ -1,0 +1,4 @@
+Erstveröffentlichung von HourCost:
+• 72h-Abkühl-Tresor mit Live-Countdown
+• Direkter & frei verfügbarer Stundenlohn (Netto − Fixkosten + Pendelzeit)
+• Teilen-Empfänger, lokale Erinnerungen, 7-Tage-Reue-Check, Home-Screen-Widget, Diskret-Modus & JSON/CSV-Export

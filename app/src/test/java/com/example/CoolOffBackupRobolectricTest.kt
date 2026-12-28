@@ -1,0 +1,51 @@
+package com.example
+
+import com.example.data.CoolOffItem
+import com.example.data.ItemStatus
+import com.example.data.ReflectionAnswer
+import com.example.data.UserSettings
+import com.example.domain.CoolOffBackup
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class CoolOffBackupRobolectricTest {
+
+  @Test
+  fun jsonBackup_roundTripsItemsAndSettings() {
+    val settings = UserSettings(
+      hourlyWageCents = 850L,
+      useFreeIncomeMode = true,
+      monthlyNetCents = 240_000L,
+      monthlyFixedCostsCents = 110_000L,
+      weeklyWorkHours = 38.5,
+      dailyCommuteMinutes = 40,
+      workDaysPerWeek = 5,
+      savingsGoalName = "Sommerurlaub",
+      savingsGoalCents = 100_000L,
+      discreetMode = true,
+    )
+    val items = listOf(
+      CoolOffItem(
+        id = 7L,
+        title = "Kaffeemühle",
+        priceCents = 18_900L,
+        status = ItemStatus.SKIPPED.name,
+        decidedAtMillis = 1_700_000_000_000L,
+        reflectionAnswer = ReflectionAnswer.NO.name,
+      )
+    )
+    val json = CoolOffBackup.encodeJson(items, settings)
+    val decoded = CoolOffBackup.decodeJson(json).getOrThrow()
+
+    assertEquals(850L, decoded.settings?.hourlyWageCents)
+    assertEquals("Sommerurlaub", decoded.settings?.savingsGoalName)
+    assertEquals(true, decoded.settings?.discreetMode)
+    assertEquals(1, decoded.items.size)
+    assertEquals(0L, decoded.items.first().id)
+    assertEquals("Kaffeemühle", decoded.items.first().title)
+    assertEquals(ReflectionAnswer.NO, decoded.items.first().itemReflection)
+  }
+}

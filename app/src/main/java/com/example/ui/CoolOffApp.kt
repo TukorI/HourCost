@@ -1,0 +1,335 @@
+package com.example.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.CoolOffItem
+import com.example.data.ItemStatus
+import com.example.domain.SharedPurchaseDraft
+import com.example.ui.components.AddItemSheet
+import com.example.ui.components.ItemDetailSheet
+import com.example.ui.screens.ArchiveScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.VaultScreen
+import kotlinx.coroutines.launch
+
+enum class CoolOffTab(
+  val label: String,
+  val selectedIcon: ImageVector,
+  val unselectedIcon: ImageVector,
+  val testTag: String,
+) {
+  VAULT("Tresor", Icons.Rounded.HourglassTop, Icons.Outlined.HourglassEmpty, "nav_vault"),
+  ARCHIVE("Verlauf", Icons.Rounded.History, Icons.Outlined.History, "nav_archive"),
+  SETTINGS("Rechner", Icons.Rounded.Tune, Icons.Outlined.Tune, "nav_settings"),
+}
+
+@Composable
+fun CoolOffApp(viewModel: CoolOffViewModel) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val pendingDraft by viewModel.pendingDraft.collectAsStateWithLifecycle()
+  val pendingOpenAdd by viewModel.pendingOpenAdd.collectAsStateWithLifecycle()
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  val haptics = LocalHapticFeedback.current
+
+  var currentTab by remember { mutableStateOf(CoolOffTab.VAULT) }
+  var showAddSheet by remember { mutableStateOf(false) }
+  var activeDraft by remember { mutableStateOf<SharedPurchaseDraft?>(null) }
+  var selectedItemId by remember { mutableStateOf<Long?>(null) }
+
+  val selectedItem: CoolOffItem? = remember(selectedItemId, uiState.items) {
+    selectedItemId?.let { id -> uiState.items.firstOrNull { it.id == id } }
+  }
+
+  LaunchedEffect(pendingDraft) {
+    val draft = pendingDraft
+    if (draft != null) {
+      activeDraft = draft
+      currentTab = CoolOffTab.VAULT
+      showAddSheet = true
+      viewModel.consumePendingDraft()
+    }
+  }
+
+  LaunchedEffect(pendingOpenAdd) {
+    if (pendingOpenAdd) {
+      activeDraft = null
+      currentTab = CoolOffTab.VAULT
+      showAddSheet = true
+      viewModel.consumePendingOpenAdd()
+    }
+  }
+
+  LaunchedEffect(Unit) {
+    viewModel.events.collect { event ->
+      when (event) {
+        is VaultEvent.ShowMessage -> {
+          snackbarHostState.currentSnackbarData?.dismiss()
+          val result = snackbarHostState.showSnackbar(
+            message = event.text,
+            actionLabel = if (event.undoItem != null) "Rückgängig" else null,
+            duration = SnackbarDuration.Short,
+          )
+          if (result == SnackbarResult.ActionPerformed && event.undoItem != null) {
+            val prev = event.undoItem
+            if (uiState.items.any { it.id == prev.id }) {
+              viewModel.undoDecision(prev)
+            } else {
+              viewModel.restoreDeletedItem(prev)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (currentTab != CoolOffTab.VAULT) {
+    BackHandler { currentTab = CoolOffTab.VAULT }
+  }
+
+  BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val useNavRail = maxWidth >= 600.dp
+
+    Scaffold(
+      containerColor = MaterialTheme.colorScheme.background,
+      contentWindowInsets = WindowInsets.safeDrawing,
+      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+      floatingActionButton = {
+        if (currentTab == CoolOffTab.VAULT && !useNavRail) {
+          ExtendedFloatingActionButton(
+            onClick = {
+              activeDraft = null
+              showAddSheet = true
+            },
+            icon = {
+              Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = "Wunsch parken",
+              )
+            },
+            text = { Text("Parken") },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.testTag("fab_park_item"),
+          )
+        }
+      },
+      bottomBar = {
+        if (!useNavRail) {
+          NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+            CoolOffTab.entries.forEach { tab ->
+              val selected = currentTab == tab
+              NavigationBarItem(
+                selected = selected,
+                onClick = { currentTab = tab },
+                icon = {
+                  Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                    contentDescription = tab.label,
+                  )
+                },
+                label = { Text(tab.label) },
+                modifier = Modifier.testTag(tab.testTag),
+              )
+            }
+          }
+        }
+      },
+    ) { innerPadding ->
+      Row(
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(innerPadding),
+      ) {
+        if (useNavRail) {
+          NavigationRail(
+            containerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.windowInsetsPadding(WindowInsets(0)),
+            header = {
+              FloatingActionButton(
+                onClick = {
+                  activeDraft = null
+                  showAddSheet = true
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                  .padding(top = 8.dp, bottom = 12.dp)
+                  .testTag("rail_fab_park_item"),
+              ) {
+                Icon(
+                  imageVector = Icons.Rounded.Add,
+                  contentDescription = "Wunsch parken",
+                )
+              }
+            },
+          ) {
+            CoolOffTab.entries.forEach { tab ->
+              val selected = currentTab == tab
+              NavigationRailItem(
+                selected = selected,
+                onClick = { currentTab = tab },
+                icon = {
+                  Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                    contentDescription = tab.label,
+                  )
+                },
+                label = { Text(tab.label) },
+                modifier = Modifier.testTag(tab.testTag),
+              )
+            }
+          }
+          Spacer(modifier = Modifier.width(4.dp))
+        }
+
+        Box(modifier = Modifier.weight(1f)) {
+          Crossfade(targetState = currentTab, label = "cooloff_tab_switch") { tab ->
+            when (tab) {
+              CoolOffTab.VAULT -> VaultScreen(
+                uiState = uiState,
+                onParkNew = {
+                  activeDraft = null
+                  showAddSheet = true
+                },
+                onItemClick = { selectedItemId = it.id },
+                onSkipItem = {
+                  haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                  viewModel.markSkipped(it)
+                },
+                onBuyItem = { viewModel.markBought(it) },
+                onReflectItem = { item, answer ->
+                  haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                  viewModel.saveReflection(item, answer)
+                },
+                onToggleDiscreet = { viewModel.toggleDiscreetMode() },
+                onOpenSettings = { currentTab = CoolOffTab.SETTINGS },
+                onDismissSetupBanner = { viewModel.dismissSetupBanner() },
+              )
+              CoolOffTab.ARCHIVE -> ArchiveScreen(
+                uiState = uiState,
+                onSelectFilter = { viewModel.setArchiveFilter(it) },
+                onItemClick = { selectedItemId = it.id },
+              )
+              CoolOffTab.SETTINGS -> SettingsScreen(
+                uiState = uiState,
+                onSaveHourlyWage = { viewModel.updateHourlyWage(it) },
+                onSaveFreeIncomeProfile = { net, fixed, weekly, commute, days ->
+                  viewModel.saveFreeIncomeProfile(net, fixed, weekly, commute, days)
+                },
+                onSelectDefaultCooldown = { viewModel.updateDefaultCooldown(it) },
+                onSelectCurrency = { viewModel.updateCurrency(it) },
+                onSaveGoal = { name, target -> viewModel.updateSavingsGoal(name, target) },
+                onSetDiscreetMode = { viewModel.setDiscreetMode(it) },
+                onSetNotificationsEnabled = { viewModel.setNotificationsEnabled(it) },
+                buildExportCsv = { viewModel.buildExportCsv() },
+                buildExportJson = { viewModel.buildExportJson() },
+                onImportBackupJson = { viewModel.importBackupJson(it) },
+                onShowToast = { msg ->
+                  scope.launch {
+                    snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
+                  }
+                },
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (showAddSheet) {
+    AddItemSheet(
+      settings = uiState.settings,
+      initialDraft = activeDraft,
+      onDismiss = {
+        showAddSheet = false
+        activeDraft = null
+      },
+      onConfirm = { title, cents, category, mood, cooldownHours, note, sourceUrl ->
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        viewModel.parkNewItem(title, cents, category, mood, cooldownHours, note, sourceUrl)
+        showAddSheet = false
+        activeDraft = null
+      },
+    )
+  }
+
+  selectedItem?.let { item ->
+    ItemDetailSheet(
+      item = item,
+      nowMillis = uiState.nowMillis,
+      settings = uiState.settings,
+      onDismiss = { selectedItemId = null },
+      onSkip = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.markSkipped(item)
+        selectedItemId = null
+      },
+      onBuy = {
+        viewModel.markBought(item)
+        selectedItemId = null
+      },
+      onExtend24h = {
+        viewModel.extendCooldown(item, 24)
+        selectedItemId = null
+      },
+      onMoveBackToCooling = {
+        if (item.itemStatus != ItemStatus.COOLING) {
+          viewModel.moveBackToCooling(item, 24)
+          selectedItemId = null
+        }
+      },
+      onDelete = {
+        viewModel.deleteItem(item)
+        selectedItemId = null
+      },
+    )
+  }
+}
