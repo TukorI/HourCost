@@ -3,9 +3,13 @@ name: Android CI
 on:
   push:
     branches: [main, master]
+    tags: ['v*']
   pull_request:
     branches: [main, master]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-and-test:
@@ -51,10 +55,15 @@ jobs:
             yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
-      - name: Run unit tests
+      - name: Make gradlew executable
         run: |
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
+          fi
+
+      - name: Run unit tests
+        run: |
+          if [ -f ./gradlew ]; then
             ./gradlew :app:testDebugUnitTest
           else
             gradle :app:testDebugUnitTest
@@ -73,3 +82,10 @@ jobs:
         with:
           name: hourcost-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" app/build/outputs/apk/debug/*.apk --clobber || true

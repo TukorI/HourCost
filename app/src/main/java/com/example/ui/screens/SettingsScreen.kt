@@ -402,6 +402,7 @@ fun SettingsScreen(
     item(key = "supporter_card") {
       SupporterSettingsCard(
         settings = settings,
+        totalSavedCents = uiState.totalSavedCents,
         onUnlockSupporter = onUnlockSupporter,
         onSelectThemeStyle = onSelectThemeStyle,
         onShowToast = onShowToast,

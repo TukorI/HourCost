@@ -104,12 +104,12 @@ fun AddItemSheet(
       ) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "Wunsch abkühlen",
+            text = "Impuls kaltstellen",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
           )
           Text(
-            text = "Parke den Impuls und gewinne Abstand.",
+            text = "Leg den Wunsch ins Eisfach, bevor das Dopamin siegt.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -128,7 +128,7 @@ fun AddItemSheet(
         value = title,
         onValueChange = { title = it },
         label = { Text("Was willst du kaufen?") },
-        placeholder = { Text("z. B. Kopfhörer, Espresso-Mühle …") },
+        placeholder = { Text("z. B. Teures Gadget, Sneaker, Sandwich-Maker …") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier
@@ -283,7 +283,7 @@ fun AddItemSheet(
         value = note,
         onValueChange = { note = it },
         label = { Text("Notiz an dein zukünftiges Ich (optional)") },
-        placeholder = { Text("z. B. Besitze ich schon etwas Ähnliches?") },
+        placeholder = { Text("z. B. Brauche ich das wirklich oder staubt es bald ein?") },
         maxLines = 3,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth(),
@@ -307,7 +307,7 @@ fun AddItemSheet(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Für ${CoolOffCalculators.formatCooldownLabel(cooldownHours)} parken")
+        Text("Für ${CoolOffCalculators.formatCooldownLabel(cooldownHours)} kaltstellen")
       }
     }
   }

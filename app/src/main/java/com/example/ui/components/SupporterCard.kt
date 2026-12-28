@@ -37,21 +37,39 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.UserSettings
+import com.example.domain.CoolOffCalculators
 import com.example.domain.SupporterConfig
 import com.example.domain.SupporterThemeStyle
+import com.example.ui.theme.MonoBadgeStyle
 
 @Composable
 fun SupporterSettingsCard(
   settings: UserSettings,
+  totalSavedCents: Long,
   onUnlockSupporter: () -> Unit,
   onSelectThemeStyle: (SupporterThemeStyle) -> Unit,
   onShowToast: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val uriHandler = LocalUriHandler.current
+
+  val coffeePriceCents = 350L
+  val coffeeWorkTime = CoolOffCalculators.formatWorkTime(coffeePriceCents, settings.hourlyWageCents)
+  val savedFormatted = CoolOffCalculators.formatMoneyWholeDiscreet(
+    totalSavedCents,
+    settings.currencySymbol,
+    settings.discreetMode,
+  )
+  val netGainCents = (totalSavedCents - coffeePriceCents).coerceAtLeast(0L)
+  val netGainFormatted = CoolOffCalculators.formatMoneyWholeDiscreet(
+    netGainCents,
+    settings.currencySymbol,
+    settings.discreetMode,
+  )
 
   Card(
     modifier = modifier.fillMaxWidth(),
@@ -82,7 +100,7 @@ fun SupporterSettingsCard(
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(
-            text = "Supporter & Buy Me a Coffee",
+            text = "Kaffee-Spende & Supporter",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
           )
@@ -96,7 +114,7 @@ fun SupporterSettingsCard(
           },
         ) {
           Text(
-            text = if (settings.isSupporter) "AKTIV" else "F-DROID",
+            text = if (settings.isSupporter) "EHRENMANN/FRAU" else "F-DROID REIN",
             style = MaterialTheme.typography.labelSmall,
             color = if (settings.isSupporter) {
               MaterialTheme.colorScheme.onTertiaryContainer
@@ -108,12 +126,97 @@ fun SupporterSettingsCard(
         }
       }
 
-      Spacer(modifier = Modifier.height(6.dp))
-      Text(
-        text = "100 % Open Source, ohne Abo und ohne Google Play Billing. Mit einer freiwilligen Spende auf Buy Me a Coffee unterstützt du die Entwicklung — schalte dir die Supporter-Extras jederzeit per Ehrenkodex frei.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      Spacer(modifier = Modifier.height(10.dp))
+
+      // Witty Satirical Coffee Calculation Card
+      Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+          Text(
+            text = "☕ Die Entwickler-Kaffee-Rechnung",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Spacer(modifier = Modifier.height(6.dp))
+
+          if (totalSavedCents > 0L) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text(
+                text = "Bisher vor Schrottkäufen bewahrt:",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = "+$savedFormatted",
+                style = MonoBadgeStyle,
+                color = MaterialTheme.colorScheme.tertiary,
+              )
+            }
+            Spacer(modifier = Modifier.height(3.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text(
+                text = "1 Kaffee für den Entwickler:",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = "-3,50 € ($coffeeWorkTime)",
+                style = MonoBadgeStyle,
+                color = MaterialTheme.colorScheme.secondary,
+              )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text(
+                text = "Dein Netto-Gewinn:",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = "+$netGainFormatted",
+                style = MonoBadgeStyle,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.tertiary,
+              )
+            }
+          } else {
+            Text(
+              text = "1 Heißgetränk kostet 3,50 € (entspricht $coffeeWorkTime deiner Arbeitszeit). Wenn dich die App vor auch nur einem einzigen 35-€-Fehlkauf schützt, ist dein ROI schon bei +900 %.",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+
+          Spacer(modifier = Modifier.height(8.dp))
+          Text(
+            text = "„Konsumkritik gilt für überteuerte Plastik-Gadgets und Fast Fashion – aber Software-Entwickler laufen leider rein biochemisch auf Koffein.“",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+          )
+        }
+      }
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
@@ -208,7 +311,7 @@ fun SupporterSettingsCard(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Über Buy Me a Coffee spenden")
+        Text("Kaffee spendieren (3,50 €)")
       }
 
       if (!settings.isSupporter) {
@@ -227,12 +330,12 @@ fun SupporterSettingsCard(
             modifier = Modifier.size(17.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Einmal-Freischaltung (Ehrenkodex)")
+          Text("Ehrenkodex-Freischaltung (Ohne Zwang)")
         }
       } else {
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-          text = "Alle 4 Farbpaletten & die Kategorie-Analyse im Verlauf sind dauerhaft freigeschaltet.",
+          text = "Danke! Alle 4 Farbpaletten & die Kategorie-Analyse sind dauerhaft freigeschaltet.",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.tertiary,
         )

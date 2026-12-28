@@ -2,6 +2,6 @@
     <string name="app_name">HourCost</string>
     <string name="widget_label">HourCost Tresor</string>
     <string name="widget_eyebrow">GESPART</string>
-    <string name="widget_park_cta">+ Parken</string>
-    <string name="widget_description">Zeigt dein gespartes Geld und lässt dich Impulskäufe direkt parken.</string>
+    <string name="widget_park_cta">+ Kaltstellen</string>
+    <string name="widget_description">Zeigt dein gespartes Geld und lässt dich Impulskäufe direkt kaltstellen.</string>
 </resources>

@@ -36,11 +36,11 @@ enum class ImpulseCategory(val label: String) {
 }
 
 enum class ImpulseMood(val label: String, val hint: String) {
-  ANGEBOT("Angebot / FOMO", "„Nur heute günstig“"),
-  BELOHNUNG("Belohnung", "„Ich hab’s mir verdient“"),
-  STRESS("Stress / Langeweile", "„Einfach kurz ablenken“"),
-  NEUGIER("Neugier", "„Sieht spannend aus“"),
-  BEDUERFNIS("Echtes Bedürfnis", "„Ersetzt etwas Kaputtes“");
+  ANGEBOT("Rabatt-Rausch", "„Nur noch 2 auf Lager! (Sicher doch)“"),
+  BELOHNUNG("Selbstbelohnung", "„Ich habe heute schließlich geatmet“"),
+  STRESS("Dopamin-Loch", "„Frust-Shopping statt Spaziergang“"),
+  NEUGIER("Gadget-Wahn", "„Löst Probleme, die ich vorher nicht hatte“"),
+  BEDUERFNIS("Echtes Bedürfnis", "„Brauche ich wirklich (oder rede ich mir das ein?)“");
 
   companion object {
     fun fromRaw(raw: String): ImpulseMood = entries.firstOrNull { it.name == raw } ?: NEUGIER
