@@ -261,13 +261,21 @@ fun ArchiveScreen(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-              text = "Noch keine abgeschlossenen Entscheidungen.",
+              text = if (uiState.archiveSearchQuery.isNotBlank()) {
+                "Keine Treffer für „${uiState.archiveSearchQuery}“"
+              } else {
+                "Noch keine abgeschlossenen Entscheidungen."
+              },
               style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-              text = "Sobald ein Wunsch abgekühlt ist, siehst du hier deine Bilanz.",
+              text = if (uiState.archiveSearchQuery.isNotBlank()) {
+                "Versuche einen anderen Suchbegriff oder leere die Suche."
+              } else {
+                "Sobald ein Wunsch abgekühlt ist, siehst du hier deine Bilanz."
+              },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
