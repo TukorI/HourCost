@@ -35,6 +35,13 @@ enum class ArchiveFilter(val label: String) {
   BOUGHT("Gekauft"),
 }
 
+data class CategorySummary(
+  val category: ImpulseCategory,
+  val savedCents: Long,
+  val boughtCents: Long,
+  val itemCount: Int,
+)
+
 sealed interface VaultEvent {
   data class ShowMessage(val text: String, val undoItem: CoolOffItem? = null) : VaultEvent
 }
@@ -44,6 +51,7 @@ data class CoolOffUiState(
   val settings: UserSettings = UserSettings(),
   val nowMillis: Long = System.currentTimeMillis(),
   val archiveFilter: ArchiveFilter = ArchiveFilter.ALL,
+  val archiveSearchQuery: String = "",
 ) {
   val readyItems: List<CoolOffItem>
     get() = items
@@ -71,12 +79,31 @@ data class CoolOffUiState(
       .sortedByDescending { it.decidedAtMillis ?: it.createdAtMillis }
 
   val filteredArchive: List<CoolOffItem>
-    get() = when (archiveFilter) {
-      ArchiveFilter.ALL -> (skippedItems + boughtItems)
-        .sortedByDescending { it.decidedAtMillis ?: it.createdAtMillis }
-      ArchiveFilter.SKIPPED -> skippedItems
-      ArchiveFilter.BOUGHT -> boughtItems
+    get() {
+      val base = when (archiveFilter) {
+        ArchiveFilter.ALL -> (skippedItems + boughtItems)
+          .sortedByDescending { it.decidedAtMillis ?: it.createdAtMillis }
+        ArchiveFilter.SKIPPED -> skippedItems
+        ArchiveFilter.BOUGHT -> boughtItems
+      }
+      val q = archiveSearchQuery.trim()
+      if (q.isEmpty()) return base
+      return base.filter {
+        it.title.contains(q, ignoreCase = true) ||
+          it.note.contains(q, ignoreCase = true) ||
+          it.itemCategory.label.contains(q, ignoreCase = true) ||
+          it.itemMood.label.contains(q, ignoreCase = true)
+      }
     }
+
+  val resistanceStreak: Int
+    get() = (skippedItems + boughtItems)
+      .sortedWith(
+        compareByDescending<CoolOffItem> { it.decidedAtMillis ?: it.createdAtMillis }
+          .thenByDescending { it.id },
+      )
+      .takeWhile { it.itemStatus == ItemStatus.SKIPPED }
+      .size
 
   val totalSavedCents: Long
     get() = skippedItems.sumOf { it.priceCents }
@@ -112,6 +139,20 @@ data class CoolOffUiState(
 
   val gladlySkippedCount: Int
     get() = skippedItems.count { it.itemReflection == ReflectionAnswer.NO }
+
+  val categoryBreakdown: List<CategorySummary>
+    get() = ImpulseCategory.entries
+      .map { cat ->
+        val matching = items.filter { it.itemCategory == cat && it.itemStatus != ItemStatus.COOLING }
+        CategorySummary(
+          category = cat,
+          savedCents = matching.filter { it.itemStatus == ItemStatus.SKIPPED }.sumOf { it.priceCents },
+          boughtCents = matching.filter { it.itemStatus == ItemStatus.BOUGHT }.sumOf { it.priceCents },
+          itemCount = matching.size,
+        )
+      }
+      .filter { it.itemCount > 0 }
+      .sortedByDescending { it.savedCents + it.boughtCents }
 }
 
 class CoolOffViewModel(
@@ -122,6 +163,7 @@ class CoolOffViewModel(
 
   private val nowFlow = MutableStateFlow(System.currentTimeMillis())
   private val archiveFilterFlow = MutableStateFlow(ArchiveFilter.ALL)
+  private val archiveSearchFlow = MutableStateFlow("")
 
   private val _pendingDraft = MutableStateFlow<SharedPurchaseDraft?>(null)
   val pendingDraft: StateFlow<SharedPurchaseDraft?> = _pendingDraft.asStateFlow()
@@ -137,12 +179,14 @@ class CoolOffViewModel(
     settingsRepository.settingsFlow,
     nowFlow,
     archiveFilterFlow,
-  ) { items, settings, now, filter ->
+    archiveSearchFlow,
+  ) { items, settings, now, filter, searchQuery ->
     CoolOffUiState(
       items = items,
       settings = settings,
       nowMillis = now,
       archiveFilter = filter,
+      archiveSearchQuery = searchQuery,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -161,6 +205,10 @@ class CoolOffViewModel(
 
   fun setArchiveFilter(filter: ArchiveFilter) {
     archiveFilterFlow.value = filter
+  }
+
+  fun setArchiveSearchQuery(query: String) {
+    archiveSearchFlow.value = query
   }
 
   fun receiveSharedText(rawText: String) {
@@ -219,6 +267,27 @@ class CoolOffViewModel(
     }
   }
 
+  fun updateParkedItem(
+    item: CoolOffItem,
+    newTitle: String,
+    newPriceCents: Long,
+    newNote: String,
+  ) {
+    val trimmed = newTitle.trim()
+    if (trimmed.isEmpty() || newPriceCents <= 0L) return
+    viewModelScope.launch {
+      repository.updateItem(
+        item.copy(
+          title = trimmed,
+          priceCents = newPriceCents,
+          note = newNote.trim(),
+        ),
+      )
+      CoolOffWidgetProvider.requestRefresh(appContext)
+      _events.emit(VaultEvent.ShowMessage("Eintrag aktualisiert"))
+    }
+  }
+
   fun markSkipped(item: CoolOffItem) {
     viewModelScope.launch {
       repository.decide(item.id, ItemStatus.SKIPPED)
@@ -267,12 +336,29 @@ class CoolOffViewModel(
   fun undoDecision(previousItem: CoolOffItem) {
     viewModelScope.launch {
       repository.updateItem(previousItem)
-      if (previousItem.itemStatus == ItemStatus.COOLING && uiState.value.settings.notificationsEnabled) {
-        CoolOffReminderScheduler.scheduleUnlockReminder(
-          appContext,
-          previousItem.id,
-          previousItem.unlockAtMillis,
-        )
+      CoolOffReminderScheduler.cancelForItem(appContext, previousItem.id)
+      if (uiState.value.settings.notificationsEnabled) {
+        val now = System.currentTimeMillis()
+        if (previousItem.itemStatus == ItemStatus.COOLING && previousItem.unlockAtMillis > now) {
+          CoolOffReminderScheduler.scheduleUnlockReminder(
+            appContext,
+            previousItem.id,
+            previousItem.unlockAtMillis,
+          )
+        } else if (
+          previousItem.itemStatus != ItemStatus.COOLING &&
+          previousItem.itemReflection == ReflectionAnswer.NONE
+        ) {
+          val decided = previousItem.decidedAtMillis ?: now
+          val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
+          if (remainingDelay > 0L) {
+            CoolOffReminderScheduler.scheduleReflectionReminder(
+              appContext,
+              previousItem.id,
+              remainingDelay,
+            )
+          }
+        }
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
     }
@@ -282,6 +368,7 @@ class CoolOffViewModel(
     viewModelScope.launch {
       val newUnlock = System.currentTimeMillis() + hours * 3_600_000L
       repository.restoreCooling(item.id, newUnlock)
+      CoolOffReminderScheduler.cancelForItem(appContext, item.id)
       if (uiState.value.settings.notificationsEnabled) {
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
@@ -314,7 +401,22 @@ class CoolOffViewModel(
 
   fun restoreDeletedItem(item: CoolOffItem) {
     viewModelScope.launch {
-      repository.addItem(item)
+      val restoredId = repository.addItem(item)
+      if (uiState.value.settings.notificationsEnabled) {
+        val now = System.currentTimeMillis()
+        if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
+          CoolOffReminderScheduler.scheduleUnlockReminder(appContext, restoredId, item.unlockAtMillis)
+        } else if (
+          item.itemStatus != ItemStatus.COOLING &&
+          item.itemReflection == ReflectionAnswer.NONE
+        ) {
+          val decided = item.decidedAtMillis ?: now
+          val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
+          if (remainingDelay > 0L) {
+            CoolOffReminderScheduler.scheduleReflectionReminder(appContext, restoredId, remainingDelay)
+          }
+        }
+      }
       CoolOffWidgetProvider.requestRefresh(appContext)
     }
   }
@@ -400,17 +502,50 @@ class CoolOffViewModel(
     viewModelScope.launch {
       settingsRepository.setNotificationsEnabled(enabled)
       val items = repository.getAllItemsOnce()
+      val now = System.currentTimeMillis()
       if (enabled) {
-        items.filter { it.itemStatus == ItemStatus.COOLING && it.unlockAtMillis > System.currentTimeMillis() }
-          .forEach { CoolOffReminderScheduler.scheduleUnlockReminder(appContext, it.id, it.unlockAtMillis) }
+        items.forEach { item ->
+          if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
+            CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, item.unlockAtMillis)
+          } else if (
+            item.itemStatus != ItemStatus.COOLING &&
+            item.itemReflection == ReflectionAnswer.NONE
+          ) {
+            val decided = item.decidedAtMillis ?: now
+            val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
+            if (remainingDelay > 0L) {
+              CoolOffReminderScheduler.scheduleReflectionReminder(appContext, item.id, remainingDelay)
+            }
+          }
+        }
       } else {
         items.forEach { CoolOffReminderScheduler.cancelForItem(appContext, it.id) }
       }
       _events.emit(
         VaultEvent.ShowMessage(
-          if (enabled) "Lokale Erinnerungen aktiviert" else "Erinnerungen pausiert"
-        )
+          if (enabled) "Lokale Erinnerungen aktiviert" else "Erinnerungen pausiert",
+        ),
       )
+    }
+  }
+
+  fun unlockSupporter() {
+    viewModelScope.launch {
+      settingsRepository.unlockSupporter()
+      _events.emit(VaultEvent.ShowMessage("Supporter-Extras freigeschaltet — danke dir!"))
+    }
+  }
+
+  fun selectThemeStyle(style: com.example.domain.SupporterThemeStyle) {
+    val currentSettings = uiState.value.settings
+    if (style.requiresSupporter && !currentSettings.isSupporter) {
+      viewModelScope.launch {
+        _events.emit(VaultEvent.ShowMessage("Design gehört zu den Supporter-Extras"))
+      }
+      return
+    }
+    viewModelScope.launch {
+      settingsRepository.updateThemeStyle(style)
     }
   }
 
@@ -436,12 +571,31 @@ class CoolOffViewModel(
     viewModelScope.launch {
       CoolOffBackup.decodeJson(rawJson).onSuccess { payload ->
         payload.settings?.let { settingsRepository.restoreSettings(it) }
+        val notificationsActive = payload.settings?.notificationsEnabled
+          ?: uiState.value.settings.notificationsEnabled
         if (payload.items.isNotEmpty()) {
-          repository.importItems(payload.items)
+          val insertedIds = repository.importItems(payload.items)
+          if (notificationsActive) {
+            val now = System.currentTimeMillis()
+            payload.items.zip(insertedIds).forEach { (item, newId) ->
+              if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
+                CoolOffReminderScheduler.scheduleUnlockReminder(appContext, newId, item.unlockAtMillis)
+              } else if (
+                item.itemStatus != ItemStatus.COOLING &&
+                item.itemReflection == ReflectionAnswer.NONE
+              ) {
+                val decided = item.decidedAtMillis ?: now
+                val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
+                if (remainingDelay > 0L) {
+                  CoolOffReminderScheduler.scheduleReflectionReminder(appContext, newId, remainingDelay)
+                }
+              }
+            }
+          }
         }
         CoolOffWidgetProvider.requestRefresh(appContext)
         _events.emit(
-          VaultEvent.ShowMessage("${payload.items.size} Einträge aus Backup importiert")
+          VaultEvent.ShowMessage("${payload.items.size} Einträge aus Backup importiert"),
         )
       }.onFailure {
         _events.emit(VaultEvent.ShowMessage("Backup-Datei konnte nicht gelesen werden"))

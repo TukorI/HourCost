@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,13 +14,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,15 +34,22 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.CoolOffItem
@@ -46,6 +57,7 @@ import com.example.data.ItemStatus
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
 import com.example.ui.theme.MonoLargeStyle
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +66,7 @@ fun ItemDetailSheet(
   nowMillis: Long,
   settings: UserSettings,
   onDismiss: () -> Unit,
+  onSaveEdit: (title: String, priceCents: Long, note: String) -> Unit,
   onSkip: () -> Unit,
   onBuy: () -> Unit,
   onExtend24h: () -> Unit,
@@ -69,6 +82,14 @@ fun ItemDetailSheet(
   } else {
     1f
   }
+
+  var isEditing by remember(item.id) { mutableStateOf(false) }
+  var editTitle by remember(item.id, item.title) { mutableStateOf(item.title) }
+  var editPrice by remember(item.id, item.priceCents) {
+    mutableStateOf(String.format(Locale.GERMANY, "%.2f", item.priceCents / 100.0))
+  }
+  var editNote by remember(item.id, item.note) { mutableStateOf(item.note) }
+  var showEarlyBuyConfirm by remember { mutableStateOf(false) }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -100,24 +121,110 @@ fun ItemDetailSheet(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
           )
         }
-        IconButton(
-          onClick = onDelete,
-          modifier = Modifier.testTag("detail_delete_button"),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          IconButton(
+            onClick = { isEditing = !isEditing },
+            modifier = Modifier.testTag("detail_edit_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.Edit,
+              contentDescription = "Eintrag bearbeiten",
+              tint = if (isEditing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          IconButton(
+            onClick = onDelete,
+            modifier = Modifier.testTag("detail_delete_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Outlined.Delete,
+              contentDescription = "Eintrag löschen",
+              tint = MaterialTheme.colorScheme.error,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+        }
+      }
+
+      AnimatedVisibility(visible = isEditing) {
+        val parsedEditCents = CoolOffCalculators.parsePriceToCents(editPrice)
+        val editValid = editTitle.trim().isNotEmpty() && parsedEditCents != null && parsedEditCents > 0L
+        Surface(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 6.dp),
+          shape = RoundedCornerShape(16.dp),
+          color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
         ) {
-          Icon(
-            imageVector = Icons.Outlined.Delete,
-            contentDescription = "Eintrag löschen",
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(20.dp),
-          )
+          Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+              text = "Eintrag anpassen",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+              value = editTitle,
+              onValueChange = { editTitle = it },
+              label = { Text("Titel") },
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+              modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+              value = editPrice,
+              onValueChange = { editPrice = it },
+              label = { Text("Preis (${settings.currencySymbol})") },
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+              modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+              value = editNote,
+              onValueChange = { editNote = it },
+              label = { Text("Notiz") },
+              maxLines = 2,
+              modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              OutlinedButton(
+                onClick = { isEditing = false },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                  .weight(1f)
+                  .heightIn(min = 48.dp),
+              ) {
+                Text("Abbrechen")
+              }
+              Button(
+                onClick = {
+                  val cents = parsedEditCents ?: return@Button
+                  onSaveEdit(editTitle, cents, editNote)
+                  isEditing = false
+                },
+                enabled = editValid,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                  .weight(1f)
+                  .heightIn(min = 48.dp)
+                  .testTag("detail_save_edit_button"),
+              ) {
+                Text("Speichern")
+              }
+            }
+          }
         }
       }
 
       Spacer(modifier = Modifier.height(14.dp))
       FrostCountdownRing(
         progress = progress,
-        ringSize = 166.dp,
-        strokeWidth = 9.dp,
+        ringSize = 160.dp,
+        strokeWidth = 8.dp,
         isReady = isReady || item.itemStatus == ItemStatus.SKIPPED,
       ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -238,6 +345,7 @@ fun ItemDetailSheet(
       if (item.itemStatus == ItemStatus.COOLING) {
         Button(
           onClick = onSkip,
+          shape = RoundedCornerShape(14.dp),
           modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
@@ -262,6 +370,7 @@ fun ItemDetailSheet(
         ) {
           FilledTonalButton(
             onClick = onExtend24h,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
               .weight(1f)
               .heightIn(min = 48.dp)
@@ -276,7 +385,10 @@ fun ItemDetailSheet(
             Text("+24 Std.")
           }
           OutlinedButton(
-            onClick = onBuy,
+            onClick = {
+              if (isReady) onBuy() else showEarlyBuyConfirm = true
+            },
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
               .weight(1f)
               .heightIn(min = 48.dp)
@@ -294,6 +406,7 @@ fun ItemDetailSheet(
       } else {
         FilledTonalButton(
           onClick = onMoveBackToCooling,
+          shape = RoundedCornerShape(14.dp),
           modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp),
@@ -308,5 +421,39 @@ fun ItemDetailSheet(
         }
       }
     }
+  }
+
+  if (showEarlyBuyConfirm) {
+    val workTime = CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)
+    AlertDialog(
+      onDismissRequest = { showEarlyBuyConfirm = false },
+      title = { Text("Abkühlzeit läuft noch") },
+      text = {
+        Text(
+          "„${item.title}“ kühlt noch ${CoolOffCalculators.formatShortRemaining(remaining)} ab und entspricht $workTime Lebenszeit. Wirklich schon jetzt kaufen?",
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showEarlyBuyConfirm = false
+            onBuy()
+          },
+          modifier = Modifier.testTag("confirm_early_buy_button"),
+        ) {
+          Text("Trotzdem kaufen")
+        }
+      },
+      dismissButton = {
+        Button(
+          onClick = {
+            showEarlyBuyConfirm = false
+            onExtend24h()
+          },
+        ) {
+          Text("Weiter abkühlen")
+        }
+      },
+    )
   }
 }

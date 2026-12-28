@@ -62,13 +62,17 @@ object CoolOffReminderScheduler {
       .enqueueUniqueWork("unlock_$itemId", ExistingWorkPolicy.REPLACE, request)
   }
 
-  fun scheduleReflectionReminder(context: Context, itemId: Long) {
+  fun scheduleReflectionReminder(
+    context: Context,
+    itemId: Long,
+    delayMillis: Long = CoolOffItem.REFLECTION_DELAY_MILLIS,
+  ) {
     val data = Data.Builder()
       .putLong(KEY_ITEM_ID, itemId)
       .putString(KEY_KIND, KIND_REFLECT)
       .build()
     val request = OneTimeWorkRequestBuilder<CoolOffReminderWorker>()
-      .setInitialDelay(CoolOffItem.REFLECTION_DELAY_MILLIS, TimeUnit.MILLISECONDS)
+      .setInitialDelay(delayMillis.coerceAtLeast(1_000L), TimeUnit.MILLISECONDS)
       .setInputData(data)
       .build()
     WorkManager.getInstance(context.applicationContext)

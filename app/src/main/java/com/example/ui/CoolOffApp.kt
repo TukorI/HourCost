@@ -20,8 +20,10 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -162,21 +164,30 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       },
       bottomBar = {
         if (!useNavRail) {
-          NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            CoolOffTab.entries.forEach { tab ->
-              val selected = currentTab == tab
-              NavigationBarItem(
-                selected = selected,
-                onClick = { currentTab = tab },
-                icon = {
-                  Icon(
-                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                    contentDescription = tab.label,
-                  )
-                },
-                label = { Text(tab.label) },
-                modifier = Modifier.testTag(tab.testTag),
-              )
+          Column {
+            HorizontalDivider(
+              thickness = 0.5.dp,
+              color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            NavigationBar(
+              containerColor = MaterialTheme.colorScheme.surface,
+              tonalElevation = 0.dp,
+            ) {
+              CoolOffTab.entries.forEach { tab ->
+                val selected = currentTab == tab
+                NavigationBarItem(
+                  selected = selected,
+                  onClick = { currentTab = tab },
+                  icon = {
+                    Icon(
+                      imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                      contentDescription = tab.label,
+                    )
+                  },
+                  label = { Text(tab.label) },
+                  modifier = Modifier.testTag(tab.testTag),
+                )
+              }
             }
           }
         }
@@ -255,7 +266,9 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
               CoolOffTab.ARCHIVE -> ArchiveScreen(
                 uiState = uiState,
                 onSelectFilter = { viewModel.setArchiveFilter(it) },
+                onSearchQueryChange = { viewModel.setArchiveSearchQuery(it) },
                 onItemClick = { selectedItemId = it.id },
+                onOpenSettings = { currentTab = CoolOffTab.SETTINGS },
               )
               CoolOffTab.SETTINGS -> SettingsScreen(
                 uiState = uiState,
@@ -268,6 +281,8 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 onSaveGoal = { name, target -> viewModel.updateSavingsGoal(name, target) },
                 onSetDiscreetMode = { viewModel.setDiscreetMode(it) },
                 onSetNotificationsEnabled = { viewModel.setNotificationsEnabled(it) },
+                onUnlockSupporter = { viewModel.unlockSupporter() },
+                onSelectThemeStyle = { viewModel.selectThemeStyle(it) },
                 buildExportCsv = { viewModel.buildExportCsv() },
                 buildExportJson = { viewModel.buildExportJson() },
                 onImportBackupJson = { viewModel.importBackupJson(it) },
@@ -307,6 +322,9 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       nowMillis = uiState.nowMillis,
       settings = uiState.settings,
       onDismiss = { selectedItemId = null },
+      onSaveEdit = { title, priceCents, note ->
+        viewModel.updateParkedItem(item, title, priceCents, note)
+      },
       onSkip = {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         viewModel.markSkipped(item)

@@ -74,7 +74,7 @@ fun AddItemSheet(
   var title by remember(initialDraft) { mutableStateOf(initialDraft?.title ?: "") }
   var priceInput by remember(initialDraft) { mutableStateOf(initialDraft?.priceInput ?: "") }
   var sourceUrl by remember(initialDraft) { mutableStateOf(initialDraft?.url ?: "") }
-  var note by remember { mutableStateOf("") }
+  var note by remember(initialDraft) { mutableStateOf("") }
   var category by remember { mutableStateOf(ImpulseCategory.TECH) }
   var mood by remember { mutableStateOf(ImpulseMood.ANGEBOT) }
   var cooldownHours by remember(settings.defaultCooldownHours) {

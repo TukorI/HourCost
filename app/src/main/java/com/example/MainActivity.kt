@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.CoolOffDatabase
 import com.example.data.CoolOffRepository
 import com.example.data.UserSettingsRepository
@@ -33,7 +35,8 @@ class MainActivity : ComponentActivity() {
     handleIncomingIntent(intent)
 
     setContent {
-      CoolOffTheme {
+      val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+      CoolOffTheme(themeStyle = uiState.settings.themeStyle) {
         CoolOffApp(viewModel = viewModel)
       }
     }

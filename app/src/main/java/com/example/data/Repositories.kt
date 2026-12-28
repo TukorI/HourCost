@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.domain.SupporterThemeStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -30,9 +31,13 @@ data class UserSettings(
   val setupBannerDismissed: Boolean = false,
   val discreetMode: Boolean = false,
   val notificationsEnabled: Boolean = true,
+  val isSupporter: Boolean = false,
+  val themeStyle: SupporterThemeStyle = SupporterThemeStyle.GRAPHITE,
 )
 
-class UserSettingsRepository(private val context: Context) {
+class UserSettingsRepository(context: Context) {
+  private val appContext: Context = context.applicationContext
+
   private object Keys {
     val HOURLY_WAGE_CENTS = longPreferencesKey("hourly_wage_cents")
     val USE_FREE_INCOME_MODE = booleanPreferencesKey("use_free_income_mode")
@@ -48,10 +53,19 @@ class UserSettingsRepository(private val context: Context) {
     val SETUP_BANNER_DISMISSED = booleanPreferencesKey("setup_banner_dismissed")
     val DISCREET_MODE = booleanPreferencesKey("discreet_mode")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+    val IS_SUPPORTER = booleanPreferencesKey("is_supporter")
+    val THEME_STYLE = stringPreferencesKey("theme_style")
   }
 
   val settingsFlow: Flow<UserSettings> =
-    context.coolOffDataStore.data.map { prefs ->
+    appContext.coolOffDataStore.data.map { prefs ->
+      val isSupporter = prefs[Keys.IS_SUPPORTER] ?: false
+      val rawStyle = SupporterThemeStyle.fromRaw(prefs[Keys.THEME_STYLE] ?: "")
+      val effectiveStyle = if (rawStyle.requiresSupporter && !isSupporter) {
+        SupporterThemeStyle.GRAPHITE
+      } else {
+        rawStyle
+      }
       UserSettings(
         hourlyWageCents = (prefs[Keys.HOURLY_WAGE_CENTS] ?: 1800L).coerceAtLeast(100L),
         useFreeIncomeMode = prefs[Keys.USE_FREE_INCOME_MODE] ?: false,
@@ -67,11 +81,13 @@ class UserSettingsRepository(private val context: Context) {
         setupBannerDismissed = prefs[Keys.SETUP_BANNER_DISMISSED] ?: false,
         discreetMode = prefs[Keys.DISCREET_MODE] ?: false,
         notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+        isSupporter = isSupporter,
+        themeStyle = effectiveStyle,
       )
     }
 
   suspend fun updateHourlyWageCents(cents: Long) {
-    context.coolOffDataStore.edit { prefs ->
+    appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.HOURLY_WAGE_CENTS] = cents.coerceAtLeast(100L)
       prefs[Keys.USE_FREE_INCOME_MODE] = false
       prefs[Keys.SETUP_BANNER_DISMISSED] = true
@@ -86,7 +102,7 @@ class UserSettingsRepository(private val context: Context) {
     workDaysPerWeek: Int,
     computedHourlyCents: Long,
   ) {
-    context.coolOffDataStore.edit { prefs ->
+    appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.USE_FREE_INCOME_MODE] = true
       prefs[Keys.MONTHLY_NET_CENTS] = monthlyNetCents.coerceAtLeast(0L)
       prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] = monthlyFixedCostsCents.coerceAtLeast(0L)
@@ -99,36 +115,44 @@ class UserSettingsRepository(private val context: Context) {
   }
 
   suspend fun updateDefaultCooldownHours(hours: Int) {
-    context.coolOffDataStore.edit { prefs ->
+    appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.DEFAULT_COOLDOWN_HOURS] = hours.coerceIn(1, 720)
     }
   }
 
   suspend fun updateCurrencySymbol(symbol: String) {
-    context.coolOffDataStore.edit { prefs -> prefs[Keys.CURRENCY_SYMBOL] = symbol }
+    appContext.coolOffDataStore.edit { prefs -> prefs[Keys.CURRENCY_SYMBOL] = symbol }
   }
 
   suspend fun updateSavingsGoal(name: String, targetCents: Long) {
-    context.coolOffDataStore.edit { prefs ->
+    appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.SAVINGS_GOAL_NAME] = name.trim()
       prefs[Keys.SAVINGS_GOAL_CENTS] = targetCents.coerceAtLeast(0L)
     }
   }
 
   suspend fun setDiscreetMode(enabled: Boolean) {
-    context.coolOffDataStore.edit { prefs -> prefs[Keys.DISCREET_MODE] = enabled }
+    appContext.coolOffDataStore.edit { prefs -> prefs[Keys.DISCREET_MODE] = enabled }
   }
 
   suspend fun setNotificationsEnabled(enabled: Boolean) {
-    context.coolOffDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] = enabled }
+    appContext.coolOffDataStore.edit { prefs -> prefs[Keys.NOTIFICATIONS_ENABLED] = enabled }
+  }
+
+  suspend fun unlockSupporter() {
+    appContext.coolOffDataStore.edit { prefs -> prefs[Keys.IS_SUPPORTER] = true }
+  }
+
+  suspend fun updateThemeStyle(style: SupporterThemeStyle) {
+    appContext.coolOffDataStore.edit { prefs -> prefs[Keys.THEME_STYLE] = style.name }
   }
 
   suspend fun dismissSetupBanner() {
-    context.coolOffDataStore.edit { prefs -> prefs[Keys.SETUP_BANNER_DISMISSED] = true }
+    appContext.coolOffDataStore.edit { prefs -> prefs[Keys.SETUP_BANNER_DISMISSED] = true }
   }
 
   suspend fun restoreSettings(settings: UserSettings) {
-    context.coolOffDataStore.edit { prefs ->
+    appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.HOURLY_WAGE_CENTS] = settings.hourlyWageCents.coerceAtLeast(100L)
       prefs[Keys.USE_FREE_INCOME_MODE] = settings.useFreeIncomeMode
       prefs[Keys.MONTHLY_NET_CENTS] = settings.monthlyNetCents.coerceAtLeast(0L)
@@ -142,6 +166,8 @@ class UserSettingsRepository(private val context: Context) {
       prefs[Keys.SAVINGS_GOAL_CENTS] = settings.savingsGoalCents.coerceAtLeast(0L)
       prefs[Keys.DISCREET_MODE] = settings.discreetMode
       prefs[Keys.NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
+      prefs[Keys.IS_SUPPORTER] = settings.isSupporter
+      prefs[Keys.THEME_STYLE] = settings.themeStyle.name
       prefs[Keys.SETUP_BANNER_DISMISSED] = true
     }
   }
@@ -154,9 +180,8 @@ class CoolOffRepository(private val dao: CoolOffDao) {
 
   suspend fun addItem(item: CoolOffItem): Long = dao.insertItem(item)
 
-  suspend fun importItems(items: List<CoolOffItem>) {
+  suspend fun importItems(items: List<CoolOffItem>): List<Long> =
     dao.insertAll(items)
-  }
 
   suspend fun updateItem(item: CoolOffItem) = dao.updateItem(item)
 

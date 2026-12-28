@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,9 +55,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SupporterThemeStyle
 import com.example.notifications.CoolOffReminderScheduler
 import com.example.ui.CoolOffUiState
+import com.example.ui.components.SupporterSettingsCard
 import com.example.ui.theme.MonoMediumStyle
+import java.util.Locale
 
 private val defaultCooldownChoices = listOf(24, 48, 72, 168)
 private val currencyChoices = listOf("€", "CHF", "$")
@@ -77,6 +81,8 @@ fun SettingsScreen(
   onSaveGoal: (String, Long) -> Unit,
   onSetDiscreetMode: (Boolean) -> Unit,
   onSetNotificationsEnabled: (Boolean) -> Unit,
+  onUnlockSupporter: () -> Unit,
+  onSelectThemeStyle: (SupporterThemeStyle) -> Unit,
   buildExportCsv: () -> String,
   buildExportJson: () -> String,
   onImportBackupJson: (String) -> Unit,
@@ -87,18 +93,28 @@ fun SettingsScreen(
   val context = LocalContext.current
 
   var wageText by remember(settings.hourlyWageCents) {
-    mutableStateOf(String.format("%.2f", settings.hourlyWageCents / 100.0).replace('.', ','))
+    mutableStateOf(
+      String.format(Locale.GERMANY, "%.2f", settings.hourlyWageCents / 100.0),
+    )
   }
   var monthlyNetText by remember(settings.monthlyNetCents) {
-    mutableStateOf(if (settings.monthlyNetCents > 0L) (settings.monthlyNetCents / 100L).toString() else "")
+    mutableStateOf(
+      if (settings.monthlyNetCents <= 0L) ""
+      else if (settings.monthlyNetCents % 100L == 0L) (settings.monthlyNetCents / 100L).toString()
+      else String.format(Locale.GERMANY, "%.2f", settings.monthlyNetCents / 100.0),
+    )
   }
   var fixedCostsText by remember(settings.monthlyFixedCostsCents) {
-    mutableStateOf(if (settings.monthlyFixedCostsCents > 0L) (settings.monthlyFixedCostsCents / 100L).toString() else "")
+    mutableStateOf(
+      if (settings.monthlyFixedCostsCents <= 0L) ""
+      else if (settings.monthlyFixedCostsCents % 100L == 0L) (settings.monthlyFixedCostsCents / 100L).toString()
+      else String.format(Locale.GERMANY, "%.2f", settings.monthlyFixedCostsCents / 100.0),
+    )
   }
   var weeklyHoursText by remember(settings.weeklyWorkHours) {
     mutableStateOf(
       if (settings.weeklyWorkHours % 1.0 == 0.0) settings.weeklyWorkHours.toInt().toString()
-      else settings.weeklyWorkHours.toString().replace('.', ',')
+      else settings.weeklyWorkHours.toString().replace('.', ','),
     )
   }
   var commuteMinutesText by remember(settings.dailyCommuteMinutes) {
@@ -110,7 +126,9 @@ fun SettingsScreen(
   var goalName by remember(settings.savingsGoalName) { mutableStateOf(settings.savingsGoalName) }
   var goalTargetText by remember(settings.savingsGoalCents) {
     mutableStateOf(
-      if (settings.savingsGoalCents > 0L) (settings.savingsGoalCents / 100L).toString() else ""
+      if (settings.savingsGoalCents <= 0L) ""
+      else if (settings.savingsGoalCents % 100L == 0L) (settings.savingsGoalCents / 100L).toString()
+      else String.format(Locale.GERMANY, "%.2f", settings.savingsGoalCents / 100.0),
     )
   }
 
@@ -209,8 +227,10 @@ fun SettingsScreen(
     item(key = "wage_card") {
       Card(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
@@ -255,8 +275,14 @@ fun SettingsScreen(
             )
             Button(
               onClick = {
-                CoolOffCalculators.parsePriceToCents(wageText)?.let { onSaveHourlyWage(it) }
+                val cents = CoolOffCalculators.parsePriceToCents(wageText)
+                if (cents != null && cents >= 100L) {
+                  onSaveHourlyWage(cents)
+                } else {
+                  onShowToast("Bitte gültigen Stundenlohn ab 1 ${settings.currencySymbol} eingeben")
+                }
               },
+              shape = RoundedCornerShape(14.dp),
               modifier = Modifier
                 .heightIn(min = 52.dp)
                 .testTag("settings_save_wage_button"),
@@ -268,7 +294,7 @@ fun SettingsScreen(
           Spacer(modifier = Modifier.height(14.dp))
           Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.fillMaxWidth(),
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -348,13 +374,18 @@ fun SettingsScreen(
               Spacer(modifier = Modifier.height(10.dp))
               FilledTonalButton(
                 onClick = {
-                  val net = CoolOffCalculators.parsePriceToCents(monthlyNetText) ?: return@FilledTonalButton
+                  val net = CoolOffCalculators.parsePriceToCents(monthlyNetText)
+                  val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull()
+                  if (net == null || net <= 0L || wk == null || wk <= 0.0) {
+                    onShowToast("Bitte Monatsnetto und Wochenstunden prüfen")
+                    return@FilledTonalButton
+                  }
                   val fixed = CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: 0L
-                  val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull() ?: return@FilledTonalButton
                   val commute = commuteMinutesText.toIntOrNull() ?: 0
                   val days = (workDaysText.toIntOrNull() ?: 5).coerceIn(1, 7)
                   onSaveFreeIncomeProfile(net, fixed, wk, commute, days)
                 },
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                   .fillMaxWidth()
                   .heightIn(min = 48.dp)
@@ -368,11 +399,23 @@ fun SettingsScreen(
       }
     }
 
+    item(key = "supporter_card") {
+      SupporterSettingsCard(
+        settings = settings,
+        onUnlockSupporter = onUnlockSupporter,
+        onSelectThemeStyle = onSelectThemeStyle,
+        onShowToast = onShowToast,
+        modifier = Modifier.widthIn(max = 640.dp),
+      )
+    }
+
     item(key = "preferences_card") {
       Card(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           Row(
@@ -489,8 +532,10 @@ fun SettingsScreen(
     item(key = "goal_card") {
       Card(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
@@ -537,6 +582,7 @@ fun SettingsScreen(
               val cents = CoolOffCalculators.parsePriceToCents(goalTargetText) ?: 0L
               onSaveGoal(goalName, cents)
             },
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
               .fillMaxWidth()
               .heightIn(min = 48.dp)
@@ -551,8 +597,10 @@ fun SettingsScreen(
     item(key = "export_card") {
       Card(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           Row(verticalAlignment = Alignment.CenterVertically) {
@@ -581,6 +629,7 @@ fun SettingsScreen(
           ) {
             FilledTonalButton(
               onClick = { exportJsonLauncher.launch("hourcost_backup.json") },
+              shape = RoundedCornerShape(12.dp),
               modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
@@ -596,6 +645,7 @@ fun SettingsScreen(
             }
             OutlinedButton(
               onClick = { importJsonLauncher.launch(arrayOf("application/json", "text/plain")) },
+              shape = RoundedCornerShape(12.dp),
               modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
@@ -613,6 +663,7 @@ fun SettingsScreen(
           Spacer(modifier = Modifier.height(8.dp))
           OutlinedButton(
             onClick = { exportCsvLauncher.launch("hourcost_export.csv") },
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
               .fillMaxWidth()
               .heightIn(min = 48.dp)

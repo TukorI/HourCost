@@ -20,7 +20,7 @@ interface CoolOffDao {
   suspend fun insertItem(item: CoolOffItem): Long
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
-  suspend fun insertAll(items: List<CoolOffItem>)
+  suspend fun insertAll(items: List<CoolOffItem>): List<Long>
 
   @Update
   suspend fun updateItem(item: CoolOffItem)

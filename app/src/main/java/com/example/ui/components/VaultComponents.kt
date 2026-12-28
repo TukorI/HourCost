@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.HourglassTop
-import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
@@ -58,20 +57,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ImpulseCategory
+import com.example.data.ItemStatus
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SupporterThemeStyle
 import com.example.ui.theme.MonoBadgeStyle
 import com.example.ui.theme.MonoMediumStyle
 
@@ -87,14 +83,14 @@ fun categoryIcon(category: ImpulseCategory): ImageVector = when (category) {
 fun FrostCountdownRing(
   progress: Float,
   modifier: Modifier = Modifier,
-  ringSize: Dp = 58.dp,
-  strokeWidth: Dp = 4.5.dp,
+  ringSize: Dp = 56.dp,
+  strokeWidth: Dp = 3.8.dp,
   isReady: Boolean = false,
   centerContent: @Composable () -> Unit,
 ) {
   val animatedProgress by animateFloatAsState(
     targetValue = progress.coerceIn(0f, 1f),
-    animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f),
+    animationSpec = spring(dampingRatio = 0.82f, stiffness = 220f),
     label = "frost_arc_progress",
   )
   val trackColor = MaterialTheme.colorScheme.outlineVariant
@@ -103,7 +99,7 @@ fun FrostCountdownRing(
   } else {
     MaterialTheme.colorScheme.secondary
   }
-  val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+  val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f)
 
   Box(
     modifier = modifier.size(ringSize),
@@ -122,7 +118,6 @@ fun FrostCountdownRing(
         size = arcSize,
         style = Stroke(width = strokePx, cap = StrokeCap.Round),
       )
-      // Subtle clock-face anchor ticks
       val center = Offset(size.width / 2f, size.height / 2f)
       val outerR = size.minDimension / 2f - strokePx * 1.6f
       val innerR = outerR - 3.dp.toPx()
@@ -167,53 +162,91 @@ fun HeroSavingsCard(
   pendingValueCents: Long,
   coolingCount: Int,
   resistanceRate: Int,
+  resistanceStreak: Int,
   settings: UserSettings,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val primary = MaterialTheme.colorScheme.primary
-  val accentTint = MaterialTheme.colorScheme.tertiary
-  val gradient = Brush.linearGradient(
-    colors = listOf(primary, primary.copy(alpha = 0.88f), accentTint.copy(alpha = 0.82f)),
-  )
+  val cardBase = when (settings.themeStyle) {
+    SupporterThemeStyle.GRAPHITE -> Color(0xFF0F172A)
+    SupporterThemeStyle.SAGE -> Color(0xFF0B2F2D)
+    SupporterThemeStyle.COBALT -> Color(0xFF0F1E46)
+    SupporterThemeStyle.AMBER -> Color(0xFF27180D)
+  }
+  val cardEnd = when (settings.themeStyle) {
+    SupporterThemeStyle.GRAPHITE -> Color(0xFF1E293B)
+    SupporterThemeStyle.SAGE -> Color(0xFF134E4A)
+    SupporterThemeStyle.COBALT -> Color(0xFF1E3A8A)
+    SupporterThemeStyle.AMBER -> Color(0xFF451A03)
+  }
+  val glowAccent = MaterialTheme.colorScheme.tertiary
 
-  Card(
+  Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(26.dp),
-    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    shape = RoundedCornerShape(24.dp),
+    color = cardBase,
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
   ) {
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .background(gradient)
-        .padding(22.dp),
+        .background(Brush.linearGradient(listOf(cardBase, cardEnd))),
     ) {
-      Column(modifier = Modifier.fillMaxWidth()) {
+      // Minimalist geometric architectural arcs instead of generic gradients or photos
+      Canvas(modifier = Modifier.matchParentSize()) {
+        drawCircle(
+          brush = Brush.radialGradient(
+            colors = listOf(glowAccent.copy(alpha = 0.20f), Color.Transparent),
+            center = Offset(size.width * 0.92f, size.height * 0.14f),
+            radius = size.width * 0.62f,
+          ),
+          radius = size.width * 0.62f,
+          center = Offset(size.width * 0.92f, size.height * 0.14f),
+        )
+        drawCircle(
+          color = Color.White.copy(alpha = 0.045f),
+          radius = size.width * 0.44f,
+          center = Offset(size.width * 0.95f, size.height * 0.12f),
+          style = Stroke(width = 1.dp.toPx()),
+        )
+        drawCircle(
+          color = Color.White.copy(alpha = 0.03f),
+          radius = size.width * 0.60f,
+          center = Offset(size.width * 0.95f, size.height * 0.12f),
+          style = Stroke(width = 1.dp.toPx()),
+        )
+      }
+
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(22.dp),
+      ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
           Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-              imageVector = Icons.Rounded.Savings,
-              contentDescription = null,
-              tint = Color.White.copy(alpha = 0.88f),
-              modifier = Modifier.size(18.dp),
+            Box(
+              modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.tertiary),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "DURCH ABKÜHLEN GESPART",
+              text = "GESPARTES GELD",
               style = MaterialTheme.typography.labelSmall,
-              color = Color.White.copy(alpha = 0.82f),
+              color = Color.White.copy(alpha = 0.72f),
             )
           }
           Surface(
-            shape = CircleShape,
-            color = Color.White.copy(alpha = 0.14f),
+            shape = RoundedCornerShape(12.dp),
+            color = Color.White.copy(alpha = 0.10f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
             modifier = Modifier
-              .clip(CircleShape)
+              .clip(RoundedCornerShape(12.dp))
               .clickable(onClick = onOpenSettings)
               .testTag("hero_wage_chip"),
           ) {
@@ -226,8 +259,8 @@ fun HeroSavingsCard(
               Icon(
                 imageVector = Icons.Rounded.Tune,
                 contentDescription = "Stundenlohn anpassen",
-                tint = Color.White,
-                modifier = Modifier.size(16.dp),
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(15.dp),
               )
               Spacer(modifier = Modifier.width(6.dp))
               Text(
@@ -257,10 +290,10 @@ fun HeroSavingsCard(
             settings.discreetMode -> "Diskret-Modus aktiv · Beträge ausgeblendet"
             totalSavedMinutes > 0L ->
               "= ${CoolOffCalculators.formatWorkHoursCompact(totalSavedMinutes)} zurückgewonnene Lebenszeit"
-            else -> "Jede 72h-Pause verwandelt Preise in echte Arbeitszeit."
+            else -> "Jede Bedenkzeit verwandelt Preise in reale Arbeitsstunden."
           },
           style = MaterialTheme.typography.bodyMedium,
-          color = Color.White.copy(alpha = 0.88f),
+          color = Color.White.copy(alpha = 0.78f),
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -275,8 +308,8 @@ fun HeroSavingsCard(
           )
           HeroMetricPill(
             label = "Abwehrquote",
-            value = "$resistanceRate %",
-            modifier = Modifier.weight(0.72f),
+            value = if (resistanceStreak >= 2) "$resistanceRate % · ${resistanceStreak}× Serie" else "$resistanceRate %",
+            modifier = Modifier.weight(0.82f),
           )
         }
 
@@ -291,7 +324,7 @@ fun HeroSavingsCard(
             Text(
               text = "Ziel: ${settings.savingsGoalName}",
               style = MaterialTheme.typography.labelMedium,
-              color = Color.White.copy(alpha = 0.9f),
+              color = Color.White.copy(alpha = 0.88f),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
               modifier = Modifier.weight(1f),
@@ -300,7 +333,7 @@ fun HeroSavingsCard(
             Text(
               text = "$pct % · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, settings.discreetMode)}",
               style = MonoBadgeStyle,
-              color = Color.White.copy(alpha = 0.9f),
+              color = Color.White.copy(alpha = 0.88f),
             )
           }
           Spacer(modifier = Modifier.height(6.dp))
@@ -308,10 +341,10 @@ fun HeroSavingsCard(
             progress = { goalProgress },
             modifier = Modifier
               .fillMaxWidth()
-              .height(7.dp)
+              .height(6.dp)
               .clip(RoundedCornerShape(4.dp)),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            trackColor = Color.White.copy(alpha = 0.22f),
+            color = MaterialTheme.colorScheme.tertiary,
+            trackColor = Color.White.copy(alpha = 0.14f),
           )
         }
       }
@@ -328,13 +361,14 @@ private fun HeroMetricPill(
   Surface(
     modifier = modifier,
     shape = RoundedCornerShape(14.dp),
-    color = Color.White.copy(alpha = 0.13f),
+    color = Color.White.copy(alpha = 0.08f),
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
   ) {
     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
       Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
-        color = Color.White.copy(alpha = 0.72f),
+        color = Color.White.copy(alpha = 0.65f),
         maxLines = 1,
       )
       Spacer(modifier = Modifier.height(2.dp))
@@ -360,9 +394,9 @@ fun SetupWageBanner(
   Card(
     modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(18.dp),
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
-    ),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Row(
       modifier = Modifier
@@ -372,30 +406,31 @@ fun SetupWageBanner(
     ) {
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = "Dein Stundenlohn als Maßstab",
+          text = "Dein echter Stundenlohn",
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSecondaryContainer,
+          color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-          text = "Aktuell ${CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)}/Std. netto. Passe ihn an für echte Lebenszeit.",
+          text = "Aktuell ${CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)}/Std. Optional mit Fixkosten & Pendelzeit.",
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
+      Spacer(modifier = Modifier.width(8.dp))
       FilledTonalButton(
         onClick = onConfigure,
         modifier = Modifier
           .heightIn(min = 48.dp)
           .testTag("setup_wage_button"),
       ) {
-        Text("Setzen")
+        Text("Rechner")
       }
       IconButton(onClick = onDismiss) {
         Icon(
           imageVector = Icons.Outlined.Close,
           contentDescription = "Hinweis schließen",
-          tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.size(18.dp),
         )
       }
@@ -417,9 +452,10 @@ fun ReadyDecisionCard(
       .fillMaxWidth()
       .clickable(onClick = onClick)
       .testTag("ready_item_card_${item.id}"),
-    shape = RoundedCornerShape(22.dp),
+    shape = RoundedCornerShape(20.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.40f)),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Column(modifier = Modifier.padding(18.dp)) {
       Row(
@@ -427,18 +463,18 @@ fun ReadyDecisionCard(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Surface(
-          shape = RoundedCornerShape(10.dp),
+          shape = RoundedCornerShape(8.dp),
           color = MaterialTheme.colorScheme.tertiaryContainer,
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Icon(
               imageVector = Icons.Rounded.HourglassTop,
               contentDescription = null,
               tint = MaterialTheme.colorScheme.onTertiaryContainer,
-              modifier = Modifier.size(14.dp),
+              modifier = Modifier.size(13.dp),
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
@@ -471,7 +507,7 @@ fun ReadyDecisionCard(
       )
       Spacer(modifier = Modifier.height(4.dp))
       Text(
-        text = "Kostet ${CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)} Arbeit · Trigger: ${item.itemMood.label}",
+        text = "${CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)} Lebenszeit · ${item.itemMood.label}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -487,6 +523,7 @@ fun ReadyDecisionCard(
             .weight(1.25f)
             .heightIn(min = 48.dp)
             .testTag("ready_skip_button_${item.id}"),
+          shape = RoundedCornerShape(14.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.tertiary,
             contentColor = MaterialTheme.colorScheme.onTertiary,
@@ -506,6 +543,7 @@ fun ReadyDecisionCard(
             .weight(0.95f)
             .heightIn(min = 48.dp)
             .testTag("ready_buy_button_${item.id}"),
+          shape = RoundedCornerShape(14.dp),
         ) {
           Icon(
             imageVector = Icons.Rounded.ShoppingBag,
@@ -537,9 +575,10 @@ fun CoolingItemCard(
       .fillMaxWidth()
       .clickable(onClick = onClick)
       .testTag("cooling_item_card_${item.id}"),
-    shape = RoundedCornerShape(20.dp),
+    shape = RoundedCornerShape(18.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Row(
       modifier = Modifier
@@ -549,14 +588,14 @@ fun CoolingItemCard(
     ) {
       FrostCountdownRing(
         progress = progress,
-        ringSize = 62.dp,
-        strokeWidth = 4.5.dp,
+        ringSize = 56.dp,
+        strokeWidth = 3.8.dp,
       ) {
         Icon(
           imageVector = categoryIcon(item.itemCategory),
           contentDescription = item.itemCategory.label,
           tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(22.dp),
+          modifier = Modifier.size(21.dp),
         )
       }
 
@@ -575,7 +614,7 @@ fun CoolingItemCard(
             imageVector = Icons.Outlined.Schedule,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(13.dp),
           )
           Spacer(modifier = Modifier.width(4.dp))
           Text(
@@ -591,7 +630,7 @@ fun CoolingItemCard(
             overflow = TextOverflow.Ellipsis,
           )
         }
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Surface(
           shape = RoundedCornerShape(8.dp),
           color = MaterialTheme.colorScheme.surfaceVariant,
@@ -634,66 +673,153 @@ fun EmptyVaultHero(
   onParkFirst: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val previewPainter = if (LocalInspectionMode.current) {
-    painterResource(R.drawable.img_vault_calm_1798465710638)
-  } else {
-    null
-  }
   val exampleTime = CoolOffCalculators.formatWorkTime(12_000L, settings.hourlyWageCents)
+  val examplePrice = CoolOffCalculators.formatMoneyWholeIfClean(12_000L, settings.currencySymbol)
+  val secondaryAccent = MaterialTheme.colorScheme.secondary
+  val tertiaryAccent = MaterialTheme.colorScheme.tertiary
+  val outlineColor = MaterialTheme.colorScheme.outlineVariant
 
   Card(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(24.dp),
+    shape = RoundedCornerShape(22.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-      AsyncImage(
-        model = R.drawable.img_vault_calm_1798465710638,
-        contentDescription = "Ruhige Sanduhr auf warmem Leinentisch",
-        placeholder = previewPainter,
-        error = previewPainter,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier
-          .fillMaxWidth()
-          .aspectRatio(16f / 10f)
-          .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-      )
-      Column(modifier = Modifier.padding(20.dp)) {
-        Text(
-          text = "Dein Tresor ist angenehm leer.",
-          style = MaterialTheme.typography.headlineMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = "Bevor du impulsiv kaufst, parke den Wunsch hier. ${CoolOffCalculators.formatMoneyWholeIfClean(12_000L, settings.currencySymbol)} kosten dich aktuell $exampleTime Arbeit — nach 72 Stunden siehst du klarer.",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-          text = "Tipp: Du kannst Produktlinks direkt aus dem Browser über „Teilen → HourCost“ hierher schicken.",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(
-          onClick = onParkFirst,
+    Column(modifier = Modifier.padding(20.dp)) {
+      // Clean geometric dial illustration (pure vector Canvas, no AI raster photos)
+      Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+      ) {
+        Row(
           modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .testTag("empty_park_first_button"),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Icon(
-            imageVector = Icons.Rounded.Add,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(modifier = Modifier.width(8.dp))
-          Text("Ersten Wunsch parken")
+          Box(
+            modifier = Modifier.size(54.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+              val stroke = 3.5.dp.toPx()
+              val inset = stroke / 2f
+              val arcSize = Size(size.width - stroke, size.height - stroke)
+              drawArc(
+                color = outlineColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke),
+              )
+              drawArc(
+                color = secondaryAccent,
+                startAngle = -90f,
+                sweepAngle = 235f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+              )
+              drawCircle(
+                color = tertiaryAccent,
+                radius = 4.dp.toPx(),
+                center = Offset(size.width / 2f, size.height / 2f),
+              )
+            }
+          }
+          Spacer(modifier = Modifier.width(14.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "BEISPIEL-RECHNUNG",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = "$examplePrice → $exampleTime",
+              style = MonoMediumStyle,
+              fontWeight = FontWeight.SemiBold,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = "bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std. netto",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
         }
       }
+
+      Spacer(modifier = Modifier.height(16.dp))
+      Text(
+        text = "Tresor bereit für deinen ersten Impuls",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+      Spacer(modifier = Modifier.height(6.dp))
+      Text(
+        text = "Parke Spontankäufe statt direkt auf „Kaufen“ zu tippen. Nach 72 Stunden entscheidest du mit klarem Kopf.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+
+      Spacer(modifier = Modifier.height(14.dp))
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        StepBadge("1. Parken", Modifier.weight(1f))
+        StepBadge("2. Abkühlen", Modifier.weight(1f))
+        StepBadge("3. Entscheiden", Modifier.weight(1f))
+      }
+
+      Spacer(modifier = Modifier.height(16.dp))
+      Button(
+        onClick = onParkFirst,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(min = 52.dp)
+          .testTag("empty_park_first_button"),
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.Add,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text("Ersten Wunsch parken")
+      }
+      Spacer(modifier = Modifier.height(8.dp))
+      Text(
+        text = "Tipp: Produktlinks im Browser einfach über „Teilen → HourCost“ senden.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
+  }
+}
+
+@Composable
+private fun StepBadge(text: String, modifier: Modifier = Modifier) {
+  Surface(
+    modifier = modifier,
+    shape = RoundedCornerShape(10.dp),
+    color = MaterialTheme.colorScheme.surfaceVariant,
+  ) {
+    Text(
+      text = text,
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+    )
   }
 }
 
@@ -706,7 +832,7 @@ fun ReflectionCheckCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val bought = item.itemStatus == com.example.data.ItemStatus.BOUGHT
+  val bought = item.itemStatus == ItemStatus.BOUGHT
   val question = if (bought) {
     "War „${item.title}“ das Geld wirklich wert?"
   } else {
@@ -720,10 +846,10 @@ fun ReflectionCheckCard(
       .fillMaxWidth()
       .clickable(onClick = onClick)
       .testTag("reflection_card_${item.id}"),
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-    ),
+    shape = RoundedCornerShape(18.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
       Row(
@@ -731,11 +857,17 @@ fun ReflectionCheckCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = "7-TAGE REUE-CHECK",
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-        )
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+          Text(
+            text = "7-TAGE REUE-CHECK",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+          )
+        }
         Text(
           text = CoolOffCalculators.formatMoneyWholeDiscreet(
             item.priceCents,
@@ -743,14 +875,14 @@ fun ReflectionCheckCard(
             settings.discreetMode,
           ),
           style = MonoBadgeStyle,
-          color = MaterialTheme.colorScheme.onPrimaryContainer,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      Spacer(modifier = Modifier.height(6.dp))
+      Spacer(modifier = Modifier.height(8.dp))
       Text(
         text = question,
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.onSurface,
       )
       Spacer(modifier = Modifier.height(12.dp))
       Row(
@@ -759,6 +891,7 @@ fun ReflectionCheckCard(
       ) {
         FilledTonalButton(
           onClick = onAnswerNo,
+          shape = RoundedCornerShape(12.dp),
           modifier = Modifier
             .weight(1f)
             .heightIn(min = 48.dp)
@@ -768,6 +901,7 @@ fun ReflectionCheckCard(
         }
         Button(
           onClick = onAnswerYes,
+          shape = RoundedCornerShape(12.dp),
           modifier = Modifier
             .weight(1f)
             .heightIn(min = 48.dp)

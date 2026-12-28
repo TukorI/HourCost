@@ -16,6 +16,7 @@ class CoolOffCalculatorsTest {
   fun parsePriceToCents_handlesGermanAndUsFormats() {
     assertEquals(12990L, CoolOffCalculators.parsePriceToCents("129,90"))
     assertEquals(12990L, CoolOffCalculators.parsePriceToCents("€ 129.90"))
+    assertEquals(12990L, CoolOffCalculators.parsePriceToCents("129,90\u00A0€"))
     assertEquals(124950L, CoolOffCalculators.parsePriceToCents("1.249,50 €"))
     assertEquals(4900L, CoolOffCalculators.parsePriceToCents("49"))
     assertEquals(null, CoolOffCalculators.parsePriceToCents(""))
@@ -83,6 +84,13 @@ class CoolOffCalculatorsTest {
     assertEquals("Sony WH-1000XM5 Kopfhörer", draft.title)
     assertEquals("279,00", draft.priceInput)
     assertEquals("https://example.com/sony-xm5", draft.url)
+
+    val prefixDraft = CoolOffCalculators.parseSharedText(
+      "Espresso Tasse € 24,50 https://shop.example/mug"
+    )
+    assertEquals("Espresso Tasse", prefixDraft.title)
+    assertEquals("24,50", prefixDraft.priceInput)
+    assertEquals("https://shop.example/mug", prefixDraft.url)
   }
 
   @Test

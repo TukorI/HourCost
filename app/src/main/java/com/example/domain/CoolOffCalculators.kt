@@ -18,7 +18,7 @@ object CoolOffCalculators {
 
   private val urlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
   private val priceRegex = Regex(
-    """(?:€|EUR|\$|CHF)?\s*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|\$|CHF)""",
+    """(?:(?:€|EUR|\$|CHF)\s*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{1,2})?))|(?:(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|\$|CHF))""",
     RegexOption.IGNORE_CASE,
   )
 
@@ -68,7 +68,7 @@ object CoolOffCalculators {
       .replace("CHF", "")
       .replace("$", "")
       .replace("EUR", "", ignoreCase = true)
-      .replace(" ", "")
+      .replace(Regex("""\s+"""), "")
       .trim()
     if (cleaned.isEmpty()) return null
 
@@ -86,7 +86,7 @@ object CoolOffCalculators {
       else -> cleaned
     }
     val parsed = normalized.toDoubleOrNull() ?: return null
-    if (parsed < 0.0 || parsed > 1_000_000.0) return null
+    if (!parsed.isFinite() || parsed < 0.0 || parsed > 1_000_000.0) return null
     return (parsed * 100.0).roundToLong()
   }
 
@@ -161,7 +161,7 @@ object CoolOffCalculators {
   fun parseSharedText(rawText: String): SharedPurchaseDraft {
     val urlMatch = urlRegex.find(rawText)?.value?.trimEnd('.', ',', ';', ')') ?: ""
     val priceResult = priceRegex.find(rawText)
-    val priceMatch = priceResult?.groupValues?.getOrNull(1) ?: ""
+    val priceMatch = priceResult?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: ""
     val withoutUrl = if (urlMatch.isNotEmpty()) rawText.replace(urlMatch, "") else rawText
     val withoutPrice = if (priceResult != null) withoutUrl.replace(priceResult.value, "") else withoutUrl
     val cleanTitle = withoutPrice

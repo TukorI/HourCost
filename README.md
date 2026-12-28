@@ -19,19 +19,22 @@
 - **Live Cooling Vault (24h / 48h / 72h / 7 days)**
   - Custom Compose `Canvas` countdown ring with a live second-accurate `JetBrains Mono` ticker.
   - Capture trigger moods (e.g. *Angebot / FOMO*, *Belohnung*, *Stress / Langeweile*), categories, optional product links, and notes to your future self.
-  - Extend cooldowns (`+24 Std.`), decide early, or undo decisions/deletions via Snackbar.
+  - Edit parked items inline (title, price, note), extend cooldowns (`+24 Std.`), get a gentle cooling-guard confirmation when buying early, or undo decisions/deletions via Snackbar.
 - **Direct Share Receiver (`ACTION_SEND`)**
   - Share any product URL or text straight from a browser or shopping app into **HourCost** — title, link, and detected price are pre-filled automatically.
 - **Offline Reminders (`WorkManager`)**
   - Optional local notifications when an item finishes cooling off and 7 days later for your reflection check.
-- **7-Day Regret Check („Reue-Check“)**
-  - One week after deciding, HourCost asks whether you still miss a skipped item or whether a purchase was genuinely worth it — feeding your personal decision archive, resistance rate, and top trigger insight.
+- **7-Day Regret Check („Reue-Check“), Search & Streak**
+  - One week after deciding, HourCost asks whether you still miss a skipped item or whether a purchase was genuinely worth it — feeding your personal decision archive, search, resistance rate & streak, and top trigger insight.
 - **Home-Screen Widget**
   - Shows total money saved (respecting Discreet Mode) and active vault count with a 1-tap **+ Parken** shortcut.
 - **Discreet Mode, Savings Goal & Portable Backups**
   - Hide monetary values across the Vault, Detail Sheet, Archive, and Widget with one tap.
   - Optional savings goal progress bar filled by every skipped impulse buy.
   - Full **JSON backup export & import** (settings + items) plus **CSV spreadsheet export**.
+- **F-Droid-Friendly Supporter Extras (Buy Me a Coffee)**
+  - External browser donation link via **Buy Me a Coffee** (no `INTERNET` permission, no Google Play Billing, no tracking).
+  - Honor-system one-time unlock (`Einmal-Freischaltung`) adds 3 extra vault color palettes (*Salbei*, *Ozean*, *Kupfer*) and per-category breakdown analytics in the archive.
 
 > Note: The in-app UI is currently in German (`de-DE`).
 
@@ -41,7 +44,7 @@
 
 - **Language:** Kotlin
 - **UI:** Jetpack Compose + Material Design 3 (adaptive `NavigationBar` / `NavigationRail`)
-- **Typography:** Fraunces · Plus Jakarta Sans · JetBrains Mono (bundled locally in `res/font/`)
+- **Typography:** Plus Jakarta Sans · JetBrains Mono (bundled locally in `res/font/`)
 - **Persistence:** Room (SQLite with explicit schema migrations) + DataStore Preferences
 - **Background Work:** AndroidX WorkManager
 - **Widget:** Native `AppWidgetProvider` (`RemoteViews`)

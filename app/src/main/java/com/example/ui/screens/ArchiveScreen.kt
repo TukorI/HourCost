@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,20 +20,29 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,14 +52,18 @@ import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
 import com.example.domain.CoolOffCalculators
 import com.example.ui.ArchiveFilter
+import com.example.ui.CategorySummary
 import com.example.ui.CoolOffUiState
+import com.example.ui.theme.MonoBadgeStyle
 import com.example.ui.theme.MonoMediumStyle
 
 @Composable
 fun ArchiveScreen(
   uiState: CoolOffUiState,
   onSelectFilter: (ArchiveFilter) -> Unit,
+  onSearchQueryChange: (String) -> Unit,
   onItemClick: (CoolOffItem) -> Unit,
+  onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(
@@ -73,8 +87,10 @@ fun ArchiveScreen(
     item(key = "archive_summary") {
       Card(
         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           Row(
@@ -88,7 +104,7 @@ fun ArchiveScreen(
                 uiState.settings.currencySymbol,
                 uiState.settings.discreetMode,
               ),
-              sub = "${uiState.skippedItems.size} Impuls-Siege",
+              sub = "${uiState.skippedItems.size} Siege · ${CoolOffCalculators.formatWorkHoursCompact(uiState.totalSavedMinutes)}",
               accent = MaterialTheme.colorScheme.tertiary,
               modifier = Modifier.weight(1f),
             )
@@ -118,7 +134,7 @@ fun ArchiveScreen(
             Spacer(modifier = Modifier.height(12.dp))
             Surface(
               shape = RoundedCornerShape(12.dp),
-              color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+              color = MaterialTheme.colorScheme.surfaceVariant,
               modifier = Modifier.fillMaxWidth(),
             ) {
               Row(
@@ -128,19 +144,66 @@ fun ArchiveScreen(
                 Icon(
                   imageVector = Icons.Outlined.Psychology,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                  tint = MaterialTheme.colorScheme.primary,
                   modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                   text = "Häufigster Trigger: ${mood.label} (${mood.hint})",
                   style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                  color = MaterialTheme.colorScheme.onSurface,
                 )
               }
             }
           }
         }
+      }
+    }
+
+    if (uiState.categoryBreakdown.isNotEmpty()) {
+      item(key = "category_breakdown") {
+        CategoryBreakdownCard(
+          isSupporter = uiState.settings.isSupporter,
+          breakdown = uiState.categoryBreakdown,
+          currencySymbol = uiState.settings.currencySymbol,
+          discreet = uiState.settings.discreetMode,
+          onOpenSettings = onOpenSettings,
+          modifier = Modifier.widthIn(max = 640.dp),
+        )
+      }
+    }
+
+    if (uiState.skippedItems.isNotEmpty() || uiState.boughtItems.isNotEmpty()) {
+      item(key = "archive_search") {
+        OutlinedTextField(
+          value = uiState.archiveSearchQuery,
+          onValueChange = onSearchQueryChange,
+          placeholder = { Text("Verlauf durchsuchen …") },
+          singleLine = true,
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Outlined.Search,
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+          },
+          trailingIcon = {
+            if (uiState.archiveSearchQuery.isNotEmpty()) {
+              IconButton(onClick = { onSearchQueryChange("") }) {
+                Icon(
+                  imageVector = Icons.Outlined.Close,
+                  contentDescription = "Suche leeren",
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+            }
+          },
+          shape = RoundedCornerShape(14.dp),
+          modifier = Modifier
+            .widthIn(max = 640.dp)
+            .fillMaxWidth()
+            .testTag("archive_search_input"),
+        )
       }
     }
 
@@ -168,8 +231,10 @@ fun ArchiveScreen(
       item(key = "archive_empty") {
         Card(
           modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-          shape = RoundedCornerShape(20.dp),
+          shape = RoundedCornerShape(18.dp),
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
           Column(
             modifier = Modifier
@@ -181,7 +246,7 @@ fun ArchiveScreen(
               imageVector = Icons.Outlined.History,
               contentDescription = null,
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(36.dp),
+              modifier = Modifier.size(34.dp),
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -214,17 +279,121 @@ fun ArchiveScreen(
 }
 
 @Composable
+private fun CategoryBreakdownCard(
+  isSupporter: Boolean,
+  breakdown: List<CategorySummary>,
+  currencySymbol: String,
+  discreet: Boolean,
+  onOpenSettings: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Card(
+    modifier = modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(18.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+  ) {
+    Column(modifier = Modifier.padding(16.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = "Kategorie-Analyse",
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = if (isSupporter) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+          Text(
+            text = if (isSupporter) "SUPPORTER" else "EXTRA",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isSupporter) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+          )
+        }
+      }
+
+      if (!isSupporter) {
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            text = "Sieh, in welcher Kategorie du am meisten sparst.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+          )
+          TextButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.heightIn(min = 48.dp),
+          ) {
+            Text("Freischalten")
+          }
+        }
+      } else {
+        val maxTotal = breakdown.maxOfOrNull { it.savedCents + it.boughtCents }?.coerceAtLeast(1L) ?: 1L
+        Spacer(modifier = Modifier.height(10.dp))
+        breakdown.forEachIndexed { idx, row ->
+          val total = row.savedCents + row.boughtCents
+          val fraction = (total.toFloat() / maxTotal.toFloat()).coerceIn(0.06f, 1f)
+          if (idx > 0) Spacer(modifier = Modifier.height(10.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = "${row.category.label} (${row.itemCount})",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = "Gespart: ${CoolOffCalculators.formatMoneyWholeDiscreet(row.savedCents, currencySymbol, discreet)}",
+              style = MonoBadgeStyle,
+              color = MaterialTheme.colorScheme.tertiary,
+            )
+          }
+          Spacer(modifier = Modifier.height(4.dp))
+          LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(6.dp)
+              .clip(RoundedCornerShape(3.dp)),
+            color = MaterialTheme.colorScheme.tertiary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
 private fun SummaryStatTile(
   label: String,
   value: String,
   sub: String,
-  accent: androidx.compose.ui.graphics.Color,
+  accent: Color,
   modifier: Modifier = Modifier,
 ) {
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(16.dp),
-    color = MaterialTheme.colorScheme.surfaceVariant,
+    shape = RoundedCornerShape(14.dp),
+    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
   ) {
     Column(modifier = Modifier.padding(14.dp)) {
       Text(
@@ -275,8 +444,10 @@ private fun ArchiveItemRow(
     modifier = modifier
       .fillMaxWidth()
       .clickable(onClick = onClick),
-    shape = RoundedCornerShape(18.dp),
+    shape = RoundedCornerShape(16.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Row(
       modifier = Modifier

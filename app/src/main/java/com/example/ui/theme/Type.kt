@@ -8,12 +8,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val FrauncesFontFamily = FontFamily(
-  Font(R.font.fraunces, FontWeight.Normal),
-  Font(R.font.fraunces, FontWeight.Medium),
-  Font(R.font.fraunces, FontWeight.SemiBold),
-)
-
 val PlusJakartaSansFontFamily = FontFamily(
   Font(R.font.plus_jakarta_sans, FontWeight.Normal),
   Font(R.font.plus_jakarta_sans, FontWeight.Medium),
@@ -29,49 +23,53 @@ val JetBrainsMonoFontFamily = FontFamily(
 
 val Typography = Typography(
   displayLarge = TextStyle(
-    fontFamily = FrauncesFontFamily,
-    fontWeight = FontWeight.Medium,
-    fontSize = 44.sp,
-    lineHeight = 50.sp,
-    letterSpacing = (-0.5).sp,
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 42.sp,
+    lineHeight = 48.sp,
+    letterSpacing = (-1.2).sp,
+    fontFeatureSettings = "tnum",
   ),
   displayMedium = TextStyle(
-    fontFamily = FrauncesFontFamily,
-    fontWeight = FontWeight.Medium,
-    fontSize = 36.sp,
-    lineHeight = 42.sp,
-    letterSpacing = (-0.3).sp,
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 34.sp,
+    lineHeight = 40.sp,
+    letterSpacing = (-0.8).sp,
+    fontFeatureSettings = "tnum",
   ),
   headlineLarge = TextStyle(
-    fontFamily = FrauncesFontFamily,
-    fontWeight = FontWeight.Medium,
-    fontSize = 28.sp,
-    lineHeight = 34.sp,
-    letterSpacing = (-0.2).sp,
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 26.sp,
+    lineHeight = 32.sp,
+    letterSpacing = (-0.6).sp,
   ),
   headlineMedium = TextStyle(
-    fontFamily = FrauncesFontFamily,
-    fontWeight = FontWeight.Medium,
-    fontSize = 23.sp,
-    lineHeight = 29.sp,
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 21.sp,
+    lineHeight = 27.sp,
+    letterSpacing = (-0.4).sp,
   ),
   titleLarge = TextStyle(
     fontFamily = PlusJakartaSansFontFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 19.sp,
-    lineHeight = 25.sp,
+    fontSize = 18.sp,
+    lineHeight = 24.sp,
+    letterSpacing = (-0.2).sp,
   ),
   titleMedium = TextStyle(
     fontFamily = PlusJakartaSansFontFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 16.sp,
-    lineHeight = 22.sp,
+    fontSize = 15.sp,
+    lineHeight = 21.sp,
   ),
   titleSmall = TextStyle(
     fontFamily = PlusJakartaSansFontFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 14.sp,
-    lineHeight = 20.sp,
+    fontSize = 13.5.sp,
+    lineHeight = 19.sp,
   ),
   bodyLarge = TextStyle(
     fontFamily = PlusJakartaSansFontFamily,
@@ -108,7 +106,7 @@ val Typography = Typography(
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 15.sp,
-    letterSpacing = 0.2.sp,
+    letterSpacing = 0.3.sp,
   ),
 )
 

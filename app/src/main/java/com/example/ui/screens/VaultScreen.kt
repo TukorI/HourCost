@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,11 +69,27 @@ fun VaultScreen(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
-        Text(
-          text = "HourCost Tresor",
-          style = MaterialTheme.typography.headlineLarge,
-          color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(
+            text = "HourCost",
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+          )
+          if (uiState.settings.isSupporter) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = MaterialTheme.colorScheme.tertiaryContainer,
+            ) {
+              Text(
+                text = "SUPPORTER",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+              )
+            }
+          }
+        }
         IconButton(
           onClick = onToggleDiscreet,
           modifier = Modifier.testTag("toggle_discreet_button"),
@@ -100,6 +119,7 @@ fun VaultScreen(
         pendingValueCents = uiState.pendingValueCents,
         coolingCount = uiState.readyItems.size + uiState.coolingItems.size,
         resistanceRate = uiState.resistanceRatePercent,
+        resistanceStreak = uiState.resistanceStreak,
         settings = uiState.settings,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.widthIn(max = 640.dp),

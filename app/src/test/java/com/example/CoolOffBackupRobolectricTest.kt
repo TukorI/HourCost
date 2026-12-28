@@ -5,6 +5,7 @@ import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
 import com.example.data.UserSettings
 import com.example.domain.CoolOffBackup
+import com.example.domain.SupporterThemeStyle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +27,8 @@ class CoolOffBackupRobolectricTest {
       savingsGoalName = "Sommerurlaub",
       savingsGoalCents = 100_000L,
       discreetMode = true,
+      isSupporter = true,
+      themeStyle = SupporterThemeStyle.SAGE,
     )
     val items = listOf(
       CoolOffItem(
@@ -43,9 +46,29 @@ class CoolOffBackupRobolectricTest {
     assertEquals(850L, decoded.settings?.hourlyWageCents)
     assertEquals("Sommerurlaub", decoded.settings?.savingsGoalName)
     assertEquals(true, decoded.settings?.discreetMode)
+    assertEquals(true, decoded.settings?.isSupporter)
+    assertEquals(SupporterThemeStyle.SAGE, decoded.settings?.themeStyle)
     assertEquals(1, decoded.items.size)
     assertEquals(0L, decoded.items.first().id)
     assertEquals("Kaffeemühle", decoded.items.first().title)
     assertEquals(ReflectionAnswer.NO, decoded.items.first().itemReflection)
+  }
+
+  @Test
+  fun jsonBackup_resetsLockedThemeWhenNotSupporter() {
+    val raw = """
+      {
+        "schemaVersion": 1,
+        "settings": {
+          "hourlyWageCents": 1800,
+          "isSupporter": false,
+          "themeStyle": "COBALT"
+        },
+        "items": []
+      }
+    """.trimIndent()
+    val decoded = CoolOffBackup.decodeJson(raw).getOrThrow()
+    assertEquals(false, decoded.settings?.isSupporter)
+    assertEquals(SupporterThemeStyle.GRAPHITE, decoded.settings?.themeStyle)
   }
 }

@@ -38,6 +38,8 @@ object CoolOffBackup {
           put("savingsGoalCents", settings.savingsGoalCents)
           put("discreetMode", settings.discreetMode)
           put("notificationsEnabled", settings.notificationsEnabled)
+          put("isSupporter", settings.isSupporter)
+          put("themeStyle", settings.themeStyle.name)
         },
       )
       put(
@@ -72,12 +74,21 @@ object CoolOffBackup {
     val root = JSONObject(rawJson)
     val settingsObj = root.optJSONObject("settings")
     val parsedSettings = settingsObj?.let { s ->
+      val parsedIsSupporter = s.optBoolean("isSupporter", false)
+      val rawTheme = SupporterThemeStyle.fromRaw(s.optString("themeStyle", ""))
+      val safeTheme = if (rawTheme.requiresSupporter && !parsedIsSupporter) {
+        SupporterThemeStyle.GRAPHITE
+      } else {
+        rawTheme
+      }
+      val rawWeeklyHours = s.optDouble("weeklyWorkHours", 40.0)
+      val safeWeeklyHours = if (rawWeeklyHours.isFinite()) rawWeeklyHours.coerceIn(1.0, 168.0) else 40.0
       UserSettings(
         hourlyWageCents = s.optLong("hourlyWageCents", 1800L).coerceAtLeast(100L),
         useFreeIncomeMode = s.optBoolean("useFreeIncomeMode", false),
         monthlyNetCents = s.optLong("monthlyNetCents", 0L).coerceAtLeast(0L),
         monthlyFixedCostsCents = s.optLong("monthlyFixedCostsCents", 0L).coerceAtLeast(0L),
-        weeklyWorkHours = s.optDouble("weeklyWorkHours", 40.0).coerceAtLeast(1.0),
+        weeklyWorkHours = safeWeeklyHours,
         dailyCommuteMinutes = s.optInt("dailyCommuteMinutes", 0).coerceIn(0, 360),
         workDaysPerWeek = s.optInt("workDaysPerWeek", 5).coerceIn(1, 7),
         defaultCooldownHours = s.optInt("defaultCooldownHours", 72).coerceIn(1, 720),
@@ -87,6 +98,8 @@ object CoolOffBackup {
         setupBannerDismissed = true,
         discreetMode = s.optBoolean("discreetMode", false),
         notificationsEnabled = s.optBoolean("notificationsEnabled", true),
+        isSupporter = parsedIsSupporter,
+        themeStyle = safeTheme,
       )
     }
 

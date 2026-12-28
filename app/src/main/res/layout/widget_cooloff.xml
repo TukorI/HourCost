@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:letterSpacing="0.08"
             android:text="@string/widget_eyebrow"
-            android:textColor="#CCE8E2"
+            android:textColor="#34D399"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -34,7 +34,7 @@
             android:layout_marginTop="2dp"
             android:maxLines="1"
             android:text="0,00 €"
-            android:textColor="#FFFFFF"
+            android:textColor="#F8FAFC"
             android:textSize="26sp"
             android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
             android:layout_marginTop="2dp"
             android:maxLines="1"
             android:text="Tresor ist leer"
-            android:textColor="#D9E7EC"
+            android:textColor="#94A3B8"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -60,7 +60,7 @@
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
         android:text="@string/widget_park_cta"
-        android:textColor="#1E3A4C"
+        android:textColor="#0F172A"
         android:textSize="13sp"
         android:textStyle="bold" />
 </LinearLayout>
