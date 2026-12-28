@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Psychology
@@ -171,6 +173,15 @@ fun ArchiveScreen(
           modifier = Modifier.widthIn(max = 640.dp),
         )
       }
+    }
+
+    item(key = "trophy_eco_bilanz") {
+      AntiConsumerismTrophyCard(
+        skippedCount = uiState.skippedItems.size,
+        totalSavedCents = uiState.totalSavedCents,
+        streak = uiState.resistanceStreak,
+        modifier = Modifier.widthIn(max = 640.dp),
+      )
     }
 
     if (uiState.skippedItems.isNotEmpty() || uiState.boughtItems.isNotEmpty()) {
@@ -498,6 +509,110 @@ private fun ArchiveItemRow(
         style = MonoMediumStyle,
         fontWeight = FontWeight.SemiBold,
         color = if (skipped) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
+private fun AntiConsumerismTrophyCard(
+  skippedCount: Int,
+  totalSavedCents: Long,
+  streak: Int,
+  modifier: Modifier = Modifier,
+) {
+  val co2Kg = (totalSavedCents / 100.0 * 0.14).toInt().coerceAtLeast(if (skippedCount > 0) 1 else 0)
+  val plasticGrams = (skippedCount * 180).coerceAtLeast(0)
+
+  Card(
+    modifier = modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(18.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+  ) {
+    Column(modifier = Modifier.padding(16.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+          imageVector = Icons.Outlined.Eco,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.tertiary,
+          modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = "Umwelt- & Karma-Bilanz",
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+      }
+      Spacer(modifier = Modifier.height(6.dp))
+      Text(
+        text = "Durch $skippedCount vermiedene Impulskäufe hast du schätzungsweise ca. $co2Kg kg CO₂ und ${plasticGrams}g Plastikverpackungen eingespart.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Spacer(modifier = Modifier.height(10.dp))
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        TrophyBadge(
+          title = "Minimalist",
+          unlocked = skippedCount >= 1,
+          modifier = Modifier.weight(1f),
+        )
+        TrophyBadge(
+          title = "Dopamin-Helden",
+          unlocked = streak >= 3 || totalSavedCents >= 50_00L,
+          modifier = Modifier.weight(1f),
+        )
+        TrophyBadge(
+          title = "Werbe-Resistent",
+          unlocked = skippedCount >= 5,
+          modifier = Modifier.weight(1f),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun TrophyBadge(
+  title: String,
+  unlocked: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    modifier = modifier,
+    shape = RoundedCornerShape(12.dp),
+    color = if (unlocked) {
+      MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.8f)
+    } else {
+      MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    },
+    border = BorderStroke(
+      width = 1.dp,
+      color = if (unlocked) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant,
+    ),
+  ) {
+    Column(
+      modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Icon(
+        imageVector = Icons.Outlined.EmojiEvents,
+        contentDescription = null,
+        tint = if (unlocked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        modifier = Modifier.size(18.dp),
+      )
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(
+        text = title,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (unlocked) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
       )
     }
   }
