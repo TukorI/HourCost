@@ -126,7 +126,7 @@ fun VaultScreen(
       )
     }
 
-    if (!uiState.settings.setupBannerDismissed) {
+    if (uiState.isLoaded && !uiState.settings.setupBannerDismissed) {
       item(key = "setup_wage_banner") {
         SetupWageBanner(
           hourlyWageCents = uiState.settings.hourlyWageCents,
@@ -209,7 +209,7 @@ fun VaultScreen(
       }
     }
 
-    if (!hasActiveVault) {
+    if (uiState.isLoaded && !hasActiveVault) {
       item(key = "empty_vault") {
         Spacer(modifier = Modifier.height(4.dp))
         EmptyVaultHero(

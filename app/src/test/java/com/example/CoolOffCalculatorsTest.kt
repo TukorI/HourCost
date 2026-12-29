@@ -21,6 +21,10 @@ class CoolOffCalculatorsTest {
     assertEquals(120000L, CoolOffCalculators.parsePriceToCents("1.200"))
     assertEquals(1250000L, CoolOffCalculators.parsePriceToCents("12.500 €"))
     assertEquals(120000L, CoolOffCalculators.parsePriceToCents("1,200"))
+    assertEquals(50L, CoolOffCalculators.parsePriceToCents("0.500"))
+    assertEquals(25L, CoolOffCalculators.parsePriceToCents("0,250"))
+    assertEquals(4900L, CoolOffCalculators.parsePriceToCents("49,-"))
+    assertEquals(4900L, CoolOffCalculators.parsePriceToCents("49,– €"))
     assertEquals(4900L, CoolOffCalculators.parsePriceToCents("49"))
     assertEquals(null, CoolOffCalculators.parsePriceToCents(""))
   }
@@ -136,6 +140,12 @@ class CoolOffCalculatorsTest {
     assertEquals("MacBook Air", thousandsDraft.title)
     assertEquals("1.299", thousandsDraft.priceInput)
     assertEquals(129900L, CoolOffCalculators.parsePriceToCents(thousandsDraft.priceInput))
+
+    val urlPriceDraft = CoolOffCalculators.parseSharedText(
+      "Kaffeekanne https://shop.example/search?q=999EUR 39,90 €"
+    )
+    assertEquals("39,90", urlPriceDraft.priceInput)
+    assertEquals("https://shop.example/search?q=999EUR", urlPriceDraft.url)
   }
 
   @Test

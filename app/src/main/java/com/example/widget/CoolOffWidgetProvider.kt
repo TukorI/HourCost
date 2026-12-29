@@ -45,7 +45,7 @@ class CoolOffWidgetProvider : AppWidgetProvider() {
       val ids = manager.getAppWidgetIds(component)
       if (ids.isEmpty()) return
       CoroutineScope(Dispatchers.IO).launch {
-        updateAllWidgets(appContext, manager, ids)
+        runCatching { updateAllWidgets(appContext, manager, ids) }
       }
     }
 
@@ -68,7 +68,8 @@ class CoolOffWidgetProvider : AppWidgetProvider() {
         settings.discreetMode,
       )
       val statusLine = when {
-        readyCount > 0 -> "$readyCount aufgetaut · $coolingCount im Eisfach"
+        readyCount > 0 && coolingCount > 0 -> "$readyCount aufgetaut · $coolingCount im Eisfach"
+        readyCount > 0 -> "$readyCount aufgetaut · Urteil fällen"
         coolingCount > 0 -> "$coolingCount im Eisfach"
         else -> "Eisfach leer · Verdächtig vernünftig"
       }

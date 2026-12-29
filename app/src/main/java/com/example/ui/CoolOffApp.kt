@@ -85,6 +85,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
   var currentTab by rememberSaveable { mutableStateOf(CoolOffTab.VAULT) }
   var showAddSheet by rememberSaveable { mutableStateOf(false) }
   var activeDraft by remember { mutableStateOf<SharedPurchaseDraft?>(null) }
+  var draftNonce by rememberSaveable { mutableStateOf(0) }
   var selectedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
 
   val selectedItem: CoolOffItem? = remember(selectedItemId, uiState.items) {
@@ -95,6 +96,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
     val draft = pendingDraft
     if (draft != null) {
       activeDraft = draft
+      draftNonce += 1
       currentTab = CoolOffTab.VAULT
       showAddSheet = true
       viewModel.consumePendingDraft()
@@ -290,6 +292,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 onImportBackupJson = { viewModel.importBackupJson(it) },
                 onShowToast = { msg ->
                   scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
                   }
                 },
@@ -305,6 +308,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
     AddItemSheet(
       settings = uiState.settings,
       initialDraft = activeDraft,
+      draftNonce = draftNonce,
       onDismiss = {
         showAddSheet = false
         activeDraft = null

@@ -48,6 +48,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,39 +97,39 @@ fun SettingsScreen(
   val settings = uiState.settings
   val context = LocalContext.current
 
-  var wageText by remember(settings.hourlyWageCents) {
+  var wageText by rememberSaveable(settings.hourlyWageCents) {
     mutableStateOf(
       String.format(Locale.GERMANY, "%.2f", settings.hourlyWageCents / 100.0),
     )
   }
-  var monthlyNetText by remember(settings.monthlyNetCents) {
+  var monthlyNetText by rememberSaveable(settings.monthlyNetCents) {
     mutableStateOf(
       if (settings.monthlyNetCents <= 0L) ""
       else if (settings.monthlyNetCents % 100L == 0L) (settings.monthlyNetCents / 100L).toString()
       else String.format(Locale.GERMANY, "%.2f", settings.monthlyNetCents / 100.0),
     )
   }
-  var fixedCostsText by remember(settings.monthlyFixedCostsCents) {
+  var fixedCostsText by rememberSaveable(settings.monthlyFixedCostsCents) {
     mutableStateOf(
       if (settings.monthlyFixedCostsCents <= 0L) ""
       else if (settings.monthlyFixedCostsCents % 100L == 0L) (settings.monthlyFixedCostsCents / 100L).toString()
       else String.format(Locale.GERMANY, "%.2f", settings.monthlyFixedCostsCents / 100.0),
     )
   }
-  var weeklyHoursText by remember(settings.weeklyWorkHours) {
+  var weeklyHoursText by rememberSaveable(settings.weeklyWorkHours) {
     mutableStateOf(
       if (settings.weeklyWorkHours % 1.0 == 0.0) settings.weeklyWorkHours.toInt().toString()
       else settings.weeklyWorkHours.toString().replace('.', ','),
     )
   }
-  var commuteMinutesText by remember(settings.dailyCommuteMinutes) {
+  var commuteMinutesText by rememberSaveable(settings.dailyCommuteMinutes) {
     mutableStateOf(if (settings.dailyCommuteMinutes > 0) settings.dailyCommuteMinutes.toString() else "0")
   }
-  var workDaysText by remember(settings.workDaysPerWeek) {
+  var workDaysText by rememberSaveable(settings.workDaysPerWeek) {
     mutableStateOf(settings.workDaysPerWeek.toString())
   }
-  var goalName by remember(settings.savingsGoalName) { mutableStateOf(settings.savingsGoalName) }
-  var goalTargetText by remember(settings.savingsGoalCents) {
+  var goalName by rememberSaveable(settings.savingsGoalName) { mutableStateOf(settings.savingsGoalName) }
+  var goalTargetText by rememberSaveable(settings.savingsGoalCents) {
     mutableStateOf(
       if (settings.savingsGoalCents <= 0L) ""
       else if (settings.savingsGoalCents % 100L == 0L) (settings.savingsGoalCents / 100L).toString()
@@ -144,10 +145,22 @@ fun SettingsScreen(
     workDaysText,
   ) {
     val net = CoolOffCalculators.parsePriceToCents(monthlyNetText) ?: return@remember null
-    val fixed = CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: 0L
+    val fixed = if (fixedCostsText.isBlank()) {
+      0L
+    } else {
+      CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: return@remember null
+    }
     val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull() ?: return@remember null
-    val commute = commuteMinutesText.toIntOrNull() ?: 0
-    val days = (workDaysText.toIntOrNull() ?: 5).coerceIn(1, 7)
+    val commute = if (commuteMinutesText.isBlank()) {
+      0
+    } else {
+      commuteMinutesText.trim().toIntOrNull()?.takeIf { it in 0..360 } ?: return@remember null
+    }
+    val days = if (workDaysText.isBlank()) {
+      5
+    } else {
+      workDaysText.trim().toIntOrNull()?.takeIf { it in 1..7 } ?: return@remember null
+    }
     CoolOffCalculators.computeFreeHourlyWageCents(net, fixed, wk, commute, days)
   }
 
@@ -399,9 +412,30 @@ fun SettingsScreen(
                     onShowToast("Bitte Monatsnetto und Wochenstunden (1–168) prüfen")
                     return@FilledTonalButton
                   }
-                  val fixed = CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: 0L
-                  val commute = (commuteMinutesText.toIntOrNull() ?: 0).coerceIn(0, 360)
-                  val days = (workDaysText.toIntOrNull() ?: 5).coerceIn(1, 7)
+                  val fixed = if (fixedCostsText.isBlank()) {
+                    0L
+                  } else {
+                    CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: run {
+                      onShowToast("Bitte gültige Fixkosten eingeben")
+                      return@FilledTonalButton
+                    }
+                  }
+                  val commute = if (commuteMinutesText.isBlank()) {
+                    0
+                  } else {
+                    commuteMinutesText.trim().toIntOrNull()?.takeIf { it in 0..360 } ?: run {
+                      onShowToast("Bitte Pendelzeit zwischen 0 und 360 Min./Tag eingeben")
+                      return@FilledTonalButton
+                    }
+                  }
+                  val days = if (workDaysText.isBlank()) {
+                    5
+                  } else {
+                    workDaysText.trim().toIntOrNull()?.takeIf { it in 1..7 } ?: run {
+                      onShowToast("Bitte Arbeitstage pro Woche (1–7) eingeben")
+                      return@FilledTonalButton
+                    }
+                  }
                   onSaveFreeIncomeProfile(net, fixed, wk, commute, days)
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -609,13 +643,19 @@ fun SettingsScreen(
           FilledTonalButton(
             onClick = {
               val trimmedName = goalName.trim()
-              val cents = CoolOffCalculators.parsePriceToCents(goalTargetText) ?: 0L
-              if (trimmedName.isNotEmpty() && cents <= 0L) {
+              val parsedCents = if (goalTargetText.isBlank()) {
+                0L
+              } else {
+                CoolOffCalculators.parsePriceToCents(goalTargetText)
+              }
+              if (parsedCents == null) {
+                onShowToast("Bitte einen gültigen Zielbetrag eingeben")
+              } else if (trimmedName.isNotEmpty() && parsedCents <= 0L) {
                 onShowToast("Bitte einen Zielbetrag größer als 0 ${settings.currencySymbol} eingeben")
-              } else if (trimmedName.isEmpty() && cents > 0L) {
+              } else if (trimmedName.isEmpty() && parsedCents > 0L) {
                 onShowToast("Bitte auch einen Namen für dein Sparziel eingeben")
               } else {
-                onSaveGoal(trimmedName, cents)
+                onSaveGoal(trimmedName, parsedCents)
               }
             },
             shape = RoundedCornerShape(12.dp),

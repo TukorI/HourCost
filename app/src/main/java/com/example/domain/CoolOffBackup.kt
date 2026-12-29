@@ -72,6 +72,7 @@ object CoolOffBackup {
 
   fun decodeJson(rawJson: String): Result<CoolOffBackupPayload> = runCatching {
     val root = JSONObject(rawJson)
+    require(root.has("items") || root.has("settings")) { "Keine gültige HourCost-Backupdatei" }
     val settingsObj = root.optJSONObject("settings")
     val parsedSettings = settingsObj?.let { s ->
       val parsedIsSupporter = s.optBoolean("isSupporter", false)
@@ -109,9 +110,11 @@ object CoolOffBackup {
         val obj = itemsArray.optJSONObject(i) ?: continue
         val title = obj.optString("title", "").trim()
         val priceCents = obj.optLong("priceCents", 0L)
-        if (title.isEmpty() || priceCents <= 0L) continue
-        val created = obj.optLong("createdAtMillis", System.currentTimeMillis())
+        if (title.isEmpty() || priceCents <= 0L || priceCents > 100_000_000L) continue
+        val created = obj.optLong("createdAtMillis", System.currentTimeMillis()).coerceAtLeast(0L)
         val cooldown = obj.optInt("cooldownHours", 72).coerceIn(1, 720)
+        val rawUnlock = obj.optLong("unlockAtMillis", created + cooldown * 3_600_000L)
+        val safeUnlock = if (rawUnlock > created) rawUnlock else created + cooldown * 3_600_000L
         add(
           CoolOffItem(
             id = 0L, // Generate fresh local ID to avoid colliding with existing items on import
@@ -123,7 +126,7 @@ object CoolOffBackup {
             sourceUrl = obj.optString("sourceUrl", ""),
             cooldownHours = cooldown,
             createdAtMillis = created,
-            unlockAtMillis = obj.optLong("unlockAtMillis", created + cooldown * 3_600_000L),
+            unlockAtMillis = safeUnlock,
             status = ItemStatus.fromRaw(obj.optString("status", "")).name,
             decidedAtMillis = if (obj.has("decidedAtMillis") && !obj.isNull("decidedAtMillis")) {
               obj.optLong("decidedAtMillis")

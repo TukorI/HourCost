@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ private val cooldownOptions = listOf(24, 48, 72, 168)
 fun AddItemSheet(
   settings: UserSettings,
   initialDraft: SharedPurchaseDraft? = null,
+  draftNonce: Int = 0,
   onDismiss: () -> Unit,
   onConfirm: (
     title: String,
@@ -73,14 +75,26 @@ fun AddItemSheet(
   ) -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  var title by rememberSaveable(initialDraft) { mutableStateOf(initialDraft?.title ?: "") }
-  var priceInput by rememberSaveable(initialDraft) { mutableStateOf(initialDraft?.priceInput ?: "") }
-  var sourceUrl by rememberSaveable(initialDraft) { mutableStateOf(initialDraft?.url ?: "") }
-  var note by rememberSaveable(initialDraft) { mutableStateOf("") }
+  var title by rememberSaveable { mutableStateOf(initialDraft?.title ?: "") }
+  var priceInput by rememberSaveable { mutableStateOf(initialDraft?.priceInput ?: "") }
+  var sourceUrl by rememberSaveable { mutableStateOf(initialDraft?.url ?: "") }
+  var note by rememberSaveable { mutableStateOf("") }
   var category by rememberSaveable { mutableStateOf(ImpulseCategory.TECH) }
   var mood by rememberSaveable { mutableStateOf(ImpulseMood.ANGEBOT) }
   var cooldownHours by rememberSaveable(settings.defaultCooldownHours) {
     mutableIntStateOf(settings.defaultCooldownHours)
+  }
+  var appliedDraftNonce by rememberSaveable { mutableIntStateOf(draftNonce) }
+
+  LaunchedEffect(draftNonce, initialDraft) {
+    val draft = initialDraft
+    if (draft != null && draftNonce != appliedDraftNonce) {
+      title = draft.title
+      priceInput = draft.priceInput
+      sourceUrl = draft.url
+      note = ""
+      appliedDraftNonce = draftNonce
+    }
   }
 
   val parsedCents = remember(priceInput) { CoolOffCalculators.parsePriceToCents(priceInput) }

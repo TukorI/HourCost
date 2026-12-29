@@ -68,8 +68,9 @@ object CoolOffCalculators {
     return (freeMonthly / monthlyTotalHours).roundToLong().coerceAtLeast(100L)
   }
 
-  private val dotThousandsRegex = Regex("""^\d{1,3}(?:\.\d{3})+$""")
-  private val commaThousandsRegex = Regex("""^\d{1,3}(?:,\d{3})+$""")
+  private val dotThousandsRegex = Regex("""^[1-9]\d{0,2}(?:\.\d{3})+$""")
+  private val commaThousandsRegex = Regex("""^[1-9]\d{0,2}(?:,\d{3})+$""")
+  private val trailingDashCentsRegex = Regex("""[.,][-–—]$""")
 
   fun parsePriceToCents(raw: String): Long? {
     val cleaned = raw
@@ -79,6 +80,7 @@ object CoolOffCalculators {
       .replace("EUR", "", ignoreCase = true)
       .replace(Regex("""\s+"""), "")
       .trim()
+      .replace(trailingDashCentsRegex, "")
     if (cleaned.isEmpty()) return null
 
     val normalized = when {
@@ -206,9 +208,9 @@ object CoolOffCalculators {
 
   fun parseSharedText(rawText: String): SharedPurchaseDraft {
     val urlMatch = urlRegex.find(rawText)?.value?.trimEnd('.', ',', ';', ')') ?: ""
-    val priceResult = priceRegex.find(rawText)
-    val priceMatch = priceResult?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: ""
     val withoutUrl = if (urlMatch.isNotEmpty()) rawText.replace(urlMatch, "") else rawText
+    val priceResult = priceRegex.find(withoutUrl)
+    val priceMatch = priceResult?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: ""
     val withoutPrice = if (priceResult != null) withoutUrl.replace(priceResult.value, "") else withoutUrl
     val cleanTitle = withoutPrice
       .replace("\n", " ")

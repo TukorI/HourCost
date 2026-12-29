@@ -107,6 +107,15 @@ fun ItemDetailSheet(
   var editNote by rememberSaveable(item.id, item.note) { mutableStateOf(item.note) }
   var showEarlyBuyConfirm by rememberSaveable(item.id) { mutableStateOf(false) }
 
+  fun resetEditFields() {
+    editTitle = item.title
+    editPrice = String.format(Locale.GERMANY, "%.2f", item.priceCents / 100.0)
+    editCategory = item.itemCategory
+    editMood = item.itemMood
+    editUrl = item.sourceUrl
+    editNote = item.note
+  }
+
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
@@ -139,7 +148,14 @@ fun ItemDetailSheet(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
           IconButton(
-            onClick = { isEditing = !isEditing },
+            onClick = {
+              if (isEditing) {
+                resetEditFields()
+                isEditing = false
+              } else {
+                isEditing = true
+              }
+            },
             modifier = Modifier.testTag("detail_edit_button"),
           ) {
             Icon(
@@ -261,7 +277,10 @@ fun ItemDetailSheet(
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               OutlinedButton(
-                onClick = { isEditing = false },
+                onClick = {
+                  resetEditFields()
+                  isEditing = false
+                },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                   .weight(1f)

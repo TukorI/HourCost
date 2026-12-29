@@ -22,7 +22,9 @@ import com.example.data.CoolOffDatabase
 import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
+import com.example.data.UserSettingsRepository
 import com.example.widget.CoolOffWidgetProvider
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 object CoolOffReminderScheduler {
@@ -141,10 +143,13 @@ class CoolOffReminderWorker(
 
     val item = CoolOffDatabase.getInstance(applicationContext).coolOffDao().getById(itemId)
       ?: return Result.success()
+    val settings = UserSettingsRepository(applicationContext).settingsFlow.first()
+    if (!settings.notificationsEnabled) return Result.success()
+    val now = System.currentTimeMillis()
 
     when (kind) {
       "unlock" -> {
-        if (item.itemStatus == ItemStatus.COOLING) {
+        if (item.itemStatus == ItemStatus.COOLING && (now + 60_000L) >= item.unlockAtMillis) {
           CoolOffWidgetProvider.requestRefresh(applicationContext)
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
@@ -155,7 +160,11 @@ class CoolOffReminderWorker(
         }
       }
       "reflect" -> {
-        if (item.itemStatus != ItemStatus.COOLING && item.itemReflection == ReflectionAnswer.NONE) {
+        if (
+          item.itemStatus != ItemStatus.COOLING &&
+          item.itemReflection == ReflectionAnswer.NONE &&
+          item.isDueForReflection(now + 60_000L)
+        ) {
           val prompt = if (item.itemStatus == ItemStatus.BOUGHT) {
             "Hand aufs Herz nach 7 Tagen: War „${item.title}“ das Geld wert – oder verstaubt es schon?"
           } else {

@@ -55,6 +55,7 @@ data class CoolOffUiState(
   val nowMillis: Long = System.currentTimeMillis(),
   val archiveFilter: ArchiveFilter = ArchiveFilter.ALL,
   val archiveSearchQuery: String = "",
+  val isLoaded: Boolean = false,
 ) {
   val readyItems: List<CoolOffItem>
     get() = items
@@ -190,6 +191,7 @@ class CoolOffViewModel(
       nowMillis = now,
       archiveFilter = filter,
       archiveSearchQuery = searchQuery,
+      isLoaded = true,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -512,7 +514,12 @@ class CoolOffViewModel(
   fun updateSavingsGoal(name: String, targetCents: Long) {
     viewModelScope.launch {
       settingsRepository.updateSavingsGoal(name, targetCents)
-      _events.emit(VaultEvent.ShowMessage("Sparziel gespeichert"))
+      val message = if (name.isBlank() || targetCents <= 0L) {
+        "Sparziel entfernt"
+      } else {
+        "Sparziel gespeichert"
+      }
+      _events.emit(VaultEvent.ShowMessage(message))
     }
   }
 

@@ -71,4 +71,35 @@ class CoolOffBackupRobolectricTest {
     assertEquals(false, decoded.settings?.isSupporter)
     assertEquals(SupporterThemeStyle.GRAPHITE, decoded.settings?.themeStyle)
   }
+
+  @Test
+  fun jsonBackup_rejectsUnrelatedJsonAndSanitizesCorruptItems() {
+    val invalid = CoolOffBackup.decodeJson("""{"hello": "world"}""")
+    org.junit.Assert.assertTrue(invalid.isFailure)
+
+    val sanitized = CoolOffBackup.decodeJson(
+      """
+      {
+        "items": [
+          {
+            "title": "Zu teuer",
+            "priceCents": 999999999999
+          },
+          {
+            "title": "Kaputte Zeit",
+            "priceCents": 5000,
+            "cooldownHours": 24,
+            "createdAtMillis": 1700000000000,
+            "unlockAtMillis": 1600000000000
+          }
+        ]
+      }
+      """.trimIndent(),
+    ).getOrThrow()
+
+    assertEquals(1, sanitized.items.size)
+    val item = sanitized.items.first()
+    assertEquals("Kaputte Zeit", item.title)
+    assertEquals(1700000000000L + 24L * 3_600_000L, item.unlockAtMillis)
+  }
 }

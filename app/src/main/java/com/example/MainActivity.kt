@@ -51,10 +51,18 @@ class MainActivity : ComponentActivity() {
   private fun handleIncomingIntent(intent: Intent?) {
     if (intent == null) return
     if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-      val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-      if (!sharedText.isNullOrBlank()) {
-        viewModel.receiveSharedText(sharedText)
+      val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+      val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+      val combined = when {
+        sharedSubject.isNotEmpty() && sharedText.isNotEmpty() && !sharedText.contains(sharedSubject, ignoreCase = true) ->
+          "$sharedSubject - $sharedText"
+        sharedText.isNotEmpty() -> sharedText
+        else -> sharedSubject
       }
+      if (combined.isNotBlank()) {
+        viewModel.receiveSharedText(combined)
+      }
+      intent.removeExtra(Intent.EXTRA_SUBJECT)
       intent.removeExtra(Intent.EXTRA_TEXT)
       intent.action = Intent.ACTION_MAIN
       return
