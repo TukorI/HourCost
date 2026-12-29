@@ -67,6 +67,7 @@ import com.example.data.ImpulseCategory
 import com.example.data.ItemStatus
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SatireCopy
 import com.example.domain.SupporterThemeStyle
 import com.example.ui.theme.MonoBadgeStyle
 import com.example.ui.theme.MonoMediumStyle
@@ -206,7 +207,7 @@ fun HeroSavingsCard(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "GESPARTES GELD",
+              text = "VOR KONSUM GERETTET",
               style = MaterialTheme.typography.labelSmall,
               color = Color.White.copy(alpha = 0.72f),
             )
@@ -256,12 +257,7 @@ fun HeroSavingsCard(
 
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-          text = when {
-            settings.discreetMode -> "Diskret-Modus aktiv · Beträge ausgeblendet"
-            totalSavedMinutes > 0L ->
-              "= ${CoolOffCalculators.formatWorkHoursCompact(totalSavedMinutes)} zurückgewonnene Lebenszeit"
-            else -> "Jede Bedenkzeit verwandelt Preise in reale Arbeitsstunden."
-          },
+          text = SatireCopy.heroSubtitle(totalSavedMinutes, settings.discreetMode),
           style = MaterialTheme.typography.bodyMedium,
           color = Color.White.copy(alpha = 0.78f),
         )
@@ -272,12 +268,12 @@ fun HeroSavingsCard(
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           HeroMetricPill(
-            label = "Im Tresor",
+            label = "Im Eisfach",
             value = "$coolingCount · ${CoolOffCalculators.formatMoneyWholeDiscreet(pendingValueCents, settings.currencySymbol, settings.discreetMode)}",
             modifier = Modifier.weight(1f),
           )
           HeroMetricPill(
-            label = "Abwehrquote",
+            label = "Standhaftigkeit",
             value = if (resistanceStreak >= 2) "$resistanceRate % · ${resistanceStreak}× Serie" else "$resistanceRate %",
             modifier = Modifier.weight(0.82f),
           )
@@ -292,7 +288,7 @@ fun HeroSavingsCard(
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(
-              text = "Ziel: ${settings.savingsGoalName}",
+              text = "Echtes Ziel: ${settings.savingsGoalName}",
               style = MaterialTheme.typography.labelMedium,
               color = Color.White.copy(alpha = 0.88f),
               maxLines = 1,
@@ -375,13 +371,13 @@ fun SetupWageBanner(
     ) {
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = "Dein echter Stundenlohn",
+          text = "Was ist deine Stunde wirklich wert?",
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-          text = "Aktuell ${CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)}/Std. Optional mit Fixkosten & Pendelzeit.",
+          text = "Aktuell ${CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)}/Std. Zieh Miete & Pendelzeit ab – dann tut jedes „Schnäppchen“ ehrlich weh.",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -393,7 +389,7 @@ fun SetupWageBanner(
           .heightIn(min = 48.dp)
           .testTag("setup_wage_button"),
       ) {
-        Text("Rechner")
+        Text("Einstellen")
       }
       IconButton(onClick = onDismiss) {
         Icon(
@@ -447,7 +443,7 @@ fun ReadyDecisionCard(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-              text = "ABGEKÜHLT · BEREIT",
+              text = "AUFGETAUT · URTEIL FÄLLEN",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
@@ -479,6 +475,12 @@ fun ReadyDecisionCard(
         text = "${CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)} Lebenszeit · ${item.itemMood.label}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(
+        text = "Der erste Hype ist vorbei. Immer noch „absolut unverzichtbar“?",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
       )
 
       Spacer(modifier = Modifier.height(14.dp))
@@ -605,7 +607,7 @@ fun CoolingItemCard(
           color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
           Text(
-            text = "= $workTime Lebenszeit",
+            text = "= $workTime deines Lebens",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -704,7 +706,7 @@ fun EmptyVaultHero(
           Spacer(modifier = Modifier.width(14.dp))
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "BEISPIEL-RECHNUNG",
+              text = "REALITÄTS-CHECK",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -716,7 +718,7 @@ fun EmptyVaultHero(
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std. netto",
+              text = "bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std. – für ein „Brauch ich sofort!“-Teil",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -726,13 +728,13 @@ fun EmptyVaultHero(
 
       Spacer(modifier = Modifier.height(16.dp))
       Text(
-        text = "Tresor bereit für deinen ersten Impuls",
+        text = "Dein Eisfach ist leer (verdächtig vernünftig)",
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onSurface,
       )
       Spacer(modifier = Modifier.height(6.dp))
       Text(
-        text = "Parke Spontankäufe statt direkt auf „Kaufen“ zu tippen. Nach 72 Stunden entscheidest du mit klarem Kopf.",
+        text = "Stell Spontankäufe erst mal kalt, statt blind auf „Jetzt kaufen“ zu hämmern. Nach 72 Stunden wirkt fast jedes „Must-have“ erstaunlich verzichtbar.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -742,9 +744,9 @@ fun EmptyVaultHero(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        StepBadge("1. Parken", Modifier.weight(1f))
+        StepBadge("1. Kaltstellen", Modifier.weight(1f))
         StepBadge("2. Abkühlen", Modifier.weight(1f))
-        StepBadge("3. Entscheiden", Modifier.weight(1f))
+        StepBadge("3. Aufwachen", Modifier.weight(1f))
       }
 
       Spacer(modifier = Modifier.height(16.dp))
@@ -762,11 +764,11 @@ fun EmptyVaultHero(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Ersten Wunsch parken")
+        Text("Ersten Impuls kaltstellen")
       }
       Spacer(modifier = Modifier.height(8.dp))
       Text(
-        text = "Tipp: Produktlinks im Browser einfach über „Teilen → HourCost“ senden.",
+        text = "Pro-Tipp: Produktlinks im Browser einfach über „Teilen → HourCost“ direkt ins Eisfach werfen.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -803,12 +805,12 @@ fun ReflectionCheckCard(
 ) {
   val bought = item.itemStatus == ItemStatus.BOUGHT
   val question = if (bought) {
-    "War „${item.title}“ das Geld wirklich wert?"
+    "Hand aufs Herz: War „${item.title}“ die Lebenszeit wert – oder schon Staubfänger?"
   } else {
-    "Vermisst du „${item.title}“ nach 7 Tagen überhaupt?"
+    "Mal ehrlich: Vermisst du „${item.title}“ nach 7 Tagen überhaupt?"
   }
-  val yesLabel = if (bought) "Ja, lohnt sich" else "Ja, etwas"
-  val noLabel = if (bought) "Eher Fehlkauf" else "Nein, gar nicht"
+  val yesLabel = if (bought) "War top" else "Etwas schon"
+  val noLabel = if (bought) "Fehlkauf" else "Null vermisst"
 
   Card(
     modifier = modifier
@@ -831,7 +833,7 @@ fun ReflectionCheckCard(
           color = MaterialTheme.colorScheme.primaryContainer,
         ) {
           Text(
-            text = "7-TAGE REUE-CHECK",
+            text = "7-TAGE-REALITÄTSCHECK",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

@@ -56,6 +56,7 @@ import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SatireCopy
 import com.example.ui.theme.MonoLargeStyle
 import java.util.Locale
 
@@ -231,7 +232,7 @@ fun ItemDetailSheet(
           when (item.itemStatus) {
             ItemStatus.COOLING -> {
               Text(
-                text = if (isReady) "BEREIT" else "NOCH",
+                text = if (isReady) "AUFGETAUT" else "EISZEIT",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -250,7 +251,7 @@ fun ItemDetailSheet(
                 modifier = Modifier.size(34.dp),
               )
               Text(
-                text = "VERZICHTET",
+                text = "GERETTET",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.tertiary,
               )
@@ -296,6 +297,15 @@ fun ItemDetailSheet(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
       )
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(
+        text = SatireCopy.workTimeRoast(
+          CoolOffCalculators.workMinutesFor(item.priceCents, settings.hourlyWageCents),
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+        textAlign = TextAlign.Center,
+      )
 
       if (item.note.isNotBlank()) {
         Spacer(modifier = Modifier.height(14.dp))
@@ -306,7 +316,7 @@ fun ItemDetailSheet(
         ) {
           Column(modifier = Modifier.padding(14.dp)) {
             Text(
-              text = "Notiz an dein zukünftiges Ich",
+              text = "Nachricht aus deinem Kaufrausch",
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -334,7 +344,7 @@ fun ItemDetailSheet(
             modifier = Modifier.size(16.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Produktlink öffnen")
+          Text("Zur Versuchung (Link öffnen)")
         }
       }
 
@@ -361,7 +371,7 @@ fun ItemDetailSheet(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Doch verzichten & sparen")
+          Text("Vernünftig bleiben & sparen")
         }
         Spacer(modifier = Modifier.height(10.dp))
         Row(
@@ -382,7 +392,7 @@ fun ItemDetailSheet(
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("+24 Std.")
+            Text("+24 Std. Eis")
           }
           OutlinedButton(
             onClick = {
@@ -417,7 +427,7 @@ fun ItemDetailSheet(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Wieder 24 Std. abkühlen")
+          Text("Nochmal 24 Std. ins Eisfach")
         }
       }
     }
@@ -427,10 +437,10 @@ fun ItemDetailSheet(
     val workTime = CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)
     AlertDialog(
       onDismissRequest = { showEarlyBuyConfirm = false },
-      title = { Text("Abkühlzeit läuft noch") },
+      title = { Text("Halt, Stopp! Noch nicht aufgetaut!") },
       text = {
         Text(
-          "„${item.title}“ kühlt noch ${CoolOffCalculators.formatShortRemaining(remaining)} ab und entspricht $workTime Lebenszeit. Wirklich schon jetzt kaufen?",
+          "„${item.title}“ schmort noch ${CoolOffCalculators.formatShortRemaining(remaining)} im Eisfach und kostet dich $workTime Lebenszeit. Willst du wirklich jetzt schon einknicken?",
         )
       },
       confirmButton = {
@@ -441,7 +451,7 @@ fun ItemDetailSheet(
           },
           modifier = Modifier.testTag("confirm_early_buy_button"),
         ) {
-          Text("Trotzdem kaufen")
+          Text("Ja, ich knicke ein")
         }
       },
       dismissButton = {
@@ -451,7 +461,7 @@ fun ItemDetailSheet(
             onExtend24h()
           },
         ) {
-          Text("Weiter abkühlen")
+          Text("Zurück ins Eisfach")
         }
       },
     )

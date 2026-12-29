@@ -141,7 +141,7 @@ fun VaultScreen(
     if (uiState.reflectionDueItems.isNotEmpty()) {
       item(key = "reflection_section_label") {
         Text(
-          text = "Reue-Check fällig (${uiState.reflectionDueItems.size})",
+          text = "7-Tage-Beichtstuhl (${uiState.reflectionDueItems.size})",
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.primary,
           modifier = Modifier
@@ -165,7 +165,7 @@ fun VaultScreen(
     if (uiState.readyItems.isNotEmpty()) {
       item(key = "ready_section_label") {
         Text(
-          text = "Entscheidungsbereit (${uiState.readyItems.size})",
+          text = "Aufgetaut · Dein Urteil (${uiState.readyItems.size})",
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.tertiary,
           modifier = Modifier
@@ -189,7 +189,7 @@ fun VaultScreen(
     if (uiState.coolingItems.isNotEmpty()) {
       item(key = "cooling_section_label") {
         Text(
-          text = "Kühlt gerade ab (${uiState.coolingItems.size})",
+          text = "Im Eisfach (${uiState.coolingItems.size})",
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onBackground,
           modifier = Modifier

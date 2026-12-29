@@ -83,9 +83,64 @@ jobs:
           name: hourcost-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Attach APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Check release signing secrets
+        id: release_secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              echo "::warning::Release-Secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) fehlen. Fuer IzzyOnDroid bitte diese Secrets in den GitHub Repository-Settings anlegen."
+            fi
+          fi
+
+      - name: Assemble signed release APK
+        id: build_release
+        if: steps.release_secrets.outputs.available == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
+          export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+          if [ -f ./gradlew ]; then
+            ./gradlew :app:assembleRelease
+          else
+            gradle :app:assembleRelease
+          fi
+          mkdir -p release-out
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            APK_NAME="HourCost-${GITHUB_REF_NAME}.apk"
+          else
+            APK_NAME="HourCost-release.apk"
+          fi
+          cp app/build/outputs/apk/release/app-release.apk "release-out/${APK_NAME}"
+          echo "apk_path=release-out/${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Clean up temporary release keystore
+        if: always()
+        run: rm -f my-upload-key.jks
+
+      - name: Upload signed release APK artifact
+        if: steps.release_secrets.outputs.available == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hourcost-release-apk
+          path: ${{ steps.build_release.outputs.apk_path }}
+
+      - name: Attach signed release APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.release_secrets.outputs.available == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ github.ref_name }}" app/build/outputs/apk/debug/*.apk --clobber || true
+          if ! gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release create "${{ github.ref_name }}" --title "HourCost ${{ github.ref_name }}" --generate-notes
+          fi
+          gh release upload "${{ github.ref_name }}" "${{ steps.build_release.outputs.apk_path }}" --clobber
+

@@ -49,6 +49,7 @@ import com.example.data.ImpulseCategory
 import com.example.data.ImpulseMood
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SatireCopy
 import com.example.domain.SharedPurchaseDraft
 import com.example.ui.theme.MonoLargeStyle
 
@@ -109,7 +110,7 @@ fun AddItemSheet(
             color = MaterialTheme.colorScheme.onSurface,
           )
           Text(
-            text = "Leg den Wunsch ins Eisfach, bevor das Dopamin siegt.",
+            text = "Erst ab ins Eisfach, bevor dein Kontostand wieder weint.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -127,8 +128,8 @@ fun AddItemSheet(
       OutlinedTextField(
         value = title,
         onValueChange = { title = it },
-        label = { Text("Was willst du kaufen?") },
-        placeholder = { Text("z. B. Teures Gadget, Sneaker, Sandwich-Maker …") },
+        label = { Text("Welches „Must-have“ lockt gerade?") },
+        placeholder = { Text("z. B. 140-€-Thermobecher, Profi-Mixer, Sneaker Nr. 9 …") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier
@@ -151,6 +152,7 @@ fun AddItemSheet(
 
       AnimatedVisibility(visible = parsedCents != null && parsedCents > 0L) {
         val cents = parsedCents ?: 0L
+        val workMinutes = CoolOffCalculators.workMinutesFor(cents, settings.hourlyWageCents)
         Surface(
           modifier = Modifier
             .fillMaxWidth()
@@ -176,9 +178,15 @@ fun AddItemSheet(
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
               Text(
-                text = "${CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents)} bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/h netto",
+                text = "${CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents)} bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+              )
+              Spacer(modifier = Modifier.height(3.dp))
+              Text(
+                text = SatireCopy.workTimeRoast(workMinutes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
             }
           }
@@ -187,7 +195,7 @@ fun AddItemSheet(
 
       Spacer(modifier = Modifier.height(18.dp))
       Text(
-        text = "Abkühlzeit",
+        text = "Wie lange soll das Dopamin abkühlen?",
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -210,7 +218,7 @@ fun AddItemSheet(
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
-        text = "Was löst den Wunsch gerade aus?",
+        text = "Welcher Konsum-Teufel flüstert dir gerade ins Ohr?",
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -230,6 +238,12 @@ fun AddItemSheet(
           )
         }
       }
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(
+        text = mood.hint,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
@@ -282,8 +296,8 @@ fun AddItemSheet(
       OutlinedTextField(
         value = note,
         onValueChange = { note = it },
-        label = { Text("Notiz an dein zukünftiges Ich (optional)") },
-        placeholder = { Text("z. B. Brauche ich das wirklich oder staubt es bald ein?") },
+        label = { Text("Notiz an dein vernünftigeres Zukunfts-Ich (optional)") },
+        placeholder = { Text("z. B. Löst das ein echtes Problem oder nur Langeweile?") },
         maxLines = 3,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth(),

@@ -66,8 +66,8 @@ enum class CoolOffTab(
   val unselectedIcon: ImageVector,
   val testTag: String,
 ) {
-  VAULT("Tresor", Icons.Rounded.HourglassTop, Icons.Outlined.HourglassEmpty, "nav_vault"),
-  ARCHIVE("Verlauf", Icons.Rounded.History, Icons.Outlined.History, "nav_archive"),
+  VAULT("Eisfach", Icons.Rounded.HourglassTop, Icons.Outlined.HourglassEmpty, "nav_vault"),
+  ARCHIVE("Bilanz", Icons.Rounded.History, Icons.Outlined.History, "nav_archive"),
   SETTINGS("Rechner", Icons.Rounded.Tune, Icons.Outlined.Tune, "nav_settings"),
 }
 
@@ -115,7 +115,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
           snackbarHostState.currentSnackbarData?.dismiss()
           val result = snackbarHostState.showSnackbar(
             message = event.text,
-            actionLabel = if (event.undoItem != null) "Rückgängig" else null,
+            actionLabel = if (event.undoItem != null) "Doch zurück" else null,
             duration = SnackbarDuration.Short,
           )
           if (result == SnackbarResult.ActionPerformed && event.undoItem != null) {
@@ -152,10 +152,10 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
             icon = {
               Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = "Wunsch parken",
+                contentDescription = "Impuls kaltstellen",
               )
             },
-            text = { Text("Parken") },
+            text = { Text("Kaltstellen") },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.testTag("fab_park_item"),
@@ -216,7 +216,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
               ) {
                 Icon(
                   imageVector = Icons.Rounded.Add,
-                  contentDescription = "Wunsch parken",
+                  contentDescription = "Impuls kaltstellen",
                 )
               }
             },

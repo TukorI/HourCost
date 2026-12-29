@@ -38,10 +38,10 @@ object CoolOffReminderScheduler {
       if (existing == null) {
         val channel = NotificationChannel(
           CHANNEL_ID,
-          "Abkühl- & Check-Erinnerungen",
+          "Eisfach- & Beichtstuhl-Erinnerungen",
           NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-          description = "Sanfte lokale Erinnerungen, wenn ein Wunsch abgekühlt ist oder dein 7-Tage-Check ansteht."
+          description = "Lokale Erinnerungen, wenn ein Impulskauf aufgetaut ist oder der 7-Tage-Realitätscheck ansteht."
         }
         manager.createNotificationChannel(channel)
       }
@@ -147,22 +147,22 @@ class CoolOffReminderWorker(
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = itemId.toInt(),
-            title = "Abgekühlt: ${item.title}",
-            text = "Die Bedenkzeit ist um. Willst du es wirklich noch kaufen – oder lieber sparen?",
+            title = "Aufgetaut: ${item.title}",
+            text = "Die Abkühlzeit ist um. Willst du dafür wirklich noch Lebenszeit eintauschen – oder lieber feiern, dass du es nicht brauchst?",
           )
         }
       }
       "reflect" -> {
         if (item.itemStatus != ItemStatus.COOLING && item.itemReflection == ReflectionAnswer.NONE) {
           val prompt = if (item.itemStatus == ItemStatus.BOUGHT) {
-            "Nach 7 Tagen: War „${item.title}“ das Geld wirklich wert?"
+            "Hand aufs Herz nach 7 Tagen: War „${item.title}“ das Geld wert – oder verstaubt es schon?"
           } else {
-            "Nach 7 Tagen: Vermisst du „${item.title}“ überhaupt noch?"
+            "Nach 7 Tagen ohne „${item.title}“: Vermisst du es überhaupt noch?"
           }
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = (itemId + 100_000L).toInt(),
-            title = "Kurzer Reue-Check",
+            title = "7-Tage-Realitätscheck",
             text = prompt,
           )
         }

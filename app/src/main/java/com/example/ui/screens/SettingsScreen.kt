@@ -214,7 +214,7 @@ fun SettingsScreen(
   ) {
     item(key = "settings_header") {
       Text(
-        text = "Rechner & Tresor",
+        text = "Rechner & Eisfach",
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
@@ -243,16 +243,16 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
               text = if (settings.useFreeIncomeMode) {
-                "Frei verfügbarer Stundenlohn aktiv"
+                "Frei verfügbarer Stundenlohn (brutal ehrlich)"
               } else {
-                "Lebenszeit-Stundenlohn"
+                "Dein Lebenszeit-Umrechnungskurs"
               },
               style = MaterialTheme.typography.titleMedium,
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "100 ${settings.currencySymbol} kosten dich aktuell ${CoolOffCalculators.formatWorkTime(10_000L, settings.hourlyWageCents)}.",
+            text = "100 ${settings.currencySymbol} kosten dich aktuell ${CoolOffCalculators.formatWorkTime(10_000L, settings.hourlyWageCents)} deiner endlichen Lebenszeit.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
           )
@@ -299,13 +299,13 @@ fun SettingsScreen(
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
               Text(
-                text = "„Frei verfügbarer“ Stundenlohn (ehrlicher Maßstab)",
+                text = "Der brutal ehrliche Stundenlohn",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Spacer(modifier = Modifier.height(2.dp))
               Text(
-                text = "Zieht Fixkosten (Miete, Strom, Verträge) ab und rechnet deinen Arbeitsweg zur echten Lebenszeit.",
+                text = "Zieht Miete, Strom & Verträge ab und zählt deine Pendelzeit zur Arbeit. Danach wirkt jedes „-30 %-Schnäppchen“ plötzlich viel weniger magisch.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -391,7 +391,7 @@ fun SettingsScreen(
                   .heightIn(min = 48.dp)
                   .testTag("save_free_income_button"),
               ) {
-                Text("Freien Stundenlohn übernehmen")
+                Text("Ehrlichen Satz übernehmen")
               }
             }
           }
@@ -438,7 +438,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.titleSmall,
               )
               Text(
-                text = "Nach Ablauf der Abkühlzeit & beim 7-Tage-Check.",
+                text = "Meldet sich, wenn etwas aufgetaut ist oder der 7-Tage-Beichtstuhl ruft.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -474,11 +474,11 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Diskret-Modus",
+                text = "Inkognito-Modus",
                 style = MaterialTheme.typography.titleSmall,
               )
               Text(
-                text = "Beträge im Tresor, Verlauf & Widget ausblenden.",
+                text = "Versteckt Beträge vor neugierigen Blicken in Bahn, Büro & Widget.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -548,13 +548,13 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "Sparziel (optional)",
+              text = "Wofür statt Krempel? (Sparziel)",
               style = MaterialTheme.typography.titleMedium,
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "Jeder vermiedene Impulskauf füllt sichtbar dieses Ziel im Tresor.",
+            text = "Jeder abgewehrte Impulskauf füllt sichtbar dein echtes Ziel – statt noch mehr Regalfüller.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -562,8 +562,8 @@ fun SettingsScreen(
           OutlinedTextField(
             value = goalName,
             onValueChange = { goalName = it },
-            label = { Text("Wofür sparst du wirklich?") },
-            placeholder = { Text("z. B. Herbstreise, Notgroschen") },
+            label = { Text("Dein echtes Ziel") },
+            placeholder = { Text("z. B. Urlaub, Notgroschen, Freiheit") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
@@ -613,13 +613,13 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "Backup & Open-Source-Portabilität",
+              text = "Deine Daten gehören dir",
               style = MaterialTheme.typography.titleMedium,
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "100 % lokal ohne Account oder Cloud. Sichere oder übertrage deinen gesamten Tresor jederzeit als JSON oder CSV.",
+            text = "100 % offline, kein Account, kein Tracking, kein Abo-Quatsch. Sichere oder exportiere dein Eisfach jederzeit als JSON oder CSV.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

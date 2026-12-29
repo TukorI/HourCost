@@ -14,6 +14,7 @@ import com.example.data.UserSettings
 import com.example.data.UserSettingsRepository
 import com.example.domain.CoolOffBackup
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SatireCopy
 import com.example.domain.SharedPurchaseDraft
 import com.example.notifications.CoolOffReminderScheduler
 import com.example.widget.CoolOffWidgetProvider
@@ -31,7 +32,7 @@ import kotlinx.coroutines.launch
 
 enum class ArchiveFilter(val label: String) {
   ALL("Alle"),
-  SKIPPED("Verzichtet"),
+  SKIPPED("Abgewehrt"),
   BOUGHT("Gekauft"),
 }
 
@@ -263,7 +264,7 @@ class CoolOffViewModel(
       nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
       val label = CoolOffCalculators.formatCooldownLabel(safeHours)
-      _events.emit(VaultEvent.ShowMessage("Für $label im Tresor geparkt"))
+      _events.emit(VaultEvent.ShowMessage(SatireCopy.parkToast(label, insertedId)))
     }
   }
 
@@ -301,7 +302,7 @@ class CoolOffViewModel(
         uiState.value.settings.currencySymbol,
         uiState.value.settings.discreetMode,
       )
-      _events.emit(VaultEvent.ShowMessage("$saved gespart — stark widerstanden!", undoItem = item))
+      _events.emit(VaultEvent.ShowMessage(SatireCopy.skipToast(saved, item.id), undoItem = item))
     }
   }
 
@@ -313,7 +314,7 @@ class CoolOffViewModel(
         CoolOffReminderScheduler.scheduleReflectionReminder(appContext, item.id)
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Als gekauft markiert · Reue-Check in 7 Tagen", undoItem = item))
+      _events.emit(VaultEvent.ShowMessage(SatireCopy.buyToast(item.id), undoItem = item))
     }
   }
 
@@ -322,12 +323,12 @@ class CoolOffViewModel(
       repository.saveReflection(item.id, answer)
       val message = when {
         item.itemStatus == ItemStatus.SKIPPED && answer == ReflectionAnswer.NO ->
-          "Gut gespürt — du vermisst es nicht!"
+          "Na siehste – null vermisst! Konto und Regal danken dir."
         item.itemStatus == ItemStatus.SKIPPED && answer == ReflectionAnswer.YES ->
-          "Notiert — falls es wichtig bleibt, kannst du es bewusst neu prüfen."
+          "Notiert – wenn es dich nicht loslässt, darf es in Runde 2."
         item.itemStatus == ItemStatus.BOUGHT && answer == ReflectionAnswer.YES ->
-          "Schön — ein bewusster Kauf, der sich lohnt."
-        else -> "Notiert — wertvolle Erkenntnis für deinen nächsten Impuls."
+          "Stark – ein bewusster Kauf, der sich wirklich lohnt!"
+        else -> "Autsch, aber ehrlich! Lehrgeld für den nächsten Kaufimpuls."
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
@@ -373,7 +374,7 @@ class CoolOffViewModel(
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Wieder für $hours Std. geparkt"))
+      _events.emit(VaultEvent.ShowMessage("Zurück ins Eisfach für $hours Std."))
     }
   }
 
@@ -386,7 +387,7 @@ class CoolOffViewModel(
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("+$extraHours Std. länger abgekühlt"))
+      _events.emit(VaultEvent.ShowMessage("+$extraHours Std. extra Eiszeit – sicher ist sicher."))
     }
   }
 
@@ -395,7 +396,7 @@ class CoolOffViewModel(
       repository.deleteItem(item)
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Eintrag entfernt", undoItem = item))
+      _events.emit(VaultEvent.ShowMessage("Aus dem Eisfach gefegt", undoItem = item))
     }
   }
 
@@ -532,7 +533,7 @@ class CoolOffViewModel(
   fun unlockSupporter() {
     viewModelScope.launch {
       settingsRepository.unlockSupporter()
-      _events.emit(VaultEvent.ShowMessage("Supporter-Extras freigeschaltet — danke dir!"))
+      _events.emit(VaultEvent.ShowMessage("Supporter-Extras freigeschaltet – der Entwickler trinkt auf dich!"))
     }
   }
 
@@ -540,7 +541,7 @@ class CoolOffViewModel(
     val currentSettings = uiState.value.settings
     if (style.requiresSupporter && !currentSettings.isSupporter) {
       viewModelScope.launch {
-        _events.emit(VaultEvent.ShowMessage("Design gehört zu den Supporter-Extras"))
+        _events.emit(VaultEvent.ShowMessage("Farbpalette gehört zu den Kaffee-Supporter-Extras"))
       }
       return
     }

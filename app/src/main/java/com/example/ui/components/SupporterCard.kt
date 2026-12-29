@@ -114,7 +114,7 @@ fun SupporterSettingsCard(
           },
         ) {
           Text(
-            text = if (settings.isSupporter) "EHRENMANN/FRAU" else "F-DROID REIN",
+            text = if (settings.isSupporter) "KOFFEIN-SPENDER" else "100 % FOSS",
             style = MaterialTheme.typography.labelSmall,
             color = if (settings.isSupporter) {
               MaterialTheme.colorScheme.onTertiaryContainer
@@ -220,7 +220,7 @@ fun SupporterSettingsCard(
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
-        text = "Tresor-Farbpalette",
+        text = "Eisfach-Farbpalette",
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -330,7 +330,7 @@ fun SupporterSettingsCard(
             modifier = Modifier.size(17.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Ehrenkodex-Freischaltung (Ohne Zwang)")
+          Text("Ehrenkodex-Freischaltung (Vertrauensbasis)")
         }
       } else {
         Spacer(modifier = Modifier.height(10.dp))

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">HourCost</string>
-    <string name="widget_label">HourCost Tresor</string>
-    <string name="widget_eyebrow">GESPART</string>
+    <string name="widget_label">HourCost Eisfach</string>
+    <string name="widget_eyebrow">GERETTET</string>
     <string name="widget_park_cta">+ Kaltstellen</string>
-    <string name="widget_description">Zeigt dein gespartes Geld und lässt dich Impulskäufe direkt kaltstellen.</string>
+    <string name="widget_description">Zeigt dein vor Spontankäufen gerettetes Geld und stellt neue Impulse direkt kalt.</string>
 </resources>

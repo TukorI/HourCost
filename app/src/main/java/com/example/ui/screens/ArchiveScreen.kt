@@ -76,7 +76,7 @@ fun ArchiveScreen(
   ) {
     item(key = "archive_header") {
       Text(
-        text = "Entscheidungen",
+        text = "Deine Bilanz",
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
@@ -100,7 +100,7 @@ fun ArchiveScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             SummaryStatTile(
-              label = "Verzichtet",
+              label = "Abgewehrt",
               value = CoolOffCalculators.formatMoneyWholeDiscreet(
                 uiState.totalSavedCents,
                 uiState.settings.currencySymbol,
@@ -111,13 +111,13 @@ fun ArchiveScreen(
               modifier = Modifier.weight(1f),
             )
             SummaryStatTile(
-              label = "Gekauft",
+              label = "Gegönnt",
               value = CoolOffCalculators.formatMoneyWholeDiscreet(
                 uiState.totalBoughtCents,
                 uiState.settings.currencySymbol,
                 uiState.settings.discreetMode,
               ),
-              sub = "${uiState.boughtItems.size} bewusst gewählt",
+              sub = "${uiState.boughtItems.size}× nachgegeben",
               accent = MaterialTheme.colorScheme.primary,
               modifier = Modifier.weight(1f),
             )
@@ -126,7 +126,7 @@ fun ArchiveScreen(
           if (uiState.gladlySkippedCount > 0 || uiState.regretCount > 0) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-              text = "7-Tage-Check: ${uiState.gladlySkippedCount}× nicht vermisst · ${uiState.regretCount}× eher Fehlkauf",
+              text = "Beichtstuhl-Bilanz: ${uiState.gladlySkippedCount}× gar nicht vermisst · ${uiState.regretCount}× als Fehlkauf entlarvt",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -151,7 +151,7 @@ fun ArchiveScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                  text = "Häufigster Trigger: ${mood.label} (${mood.hint})",
+                  text = "Dein Endgegner: ${mood.label} – ${mood.hint}",
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -189,7 +189,7 @@ fun ArchiveScreen(
         OutlinedTextField(
           value = uiState.archiveSearchQuery,
           onValueChange = onSearchQueryChange,
-          placeholder = { Text("Verlauf durchsuchen …") },
+          placeholder = { Text("Siege & Fehlkäufe durchsuchen …") },
           singleLine = true,
           leadingIcon = {
             Icon(
@@ -264,7 +264,7 @@ fun ArchiveScreen(
               text = if (uiState.archiveSearchQuery.isNotBlank()) {
                 "Keine Treffer für „${uiState.archiveSearchQuery}“"
               } else {
-                "Noch keine abgeschlossenen Entscheidungen."
+                "Noch keine Urteile gefällt."
               },
               style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.onSurface,
@@ -272,9 +272,9 @@ fun ArchiveScreen(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
               text = if (uiState.archiveSearchQuery.isNotBlank()) {
-                "Versuche einen anderen Suchbegriff oder leere die Suche."
+                "Entweder hast du das nie gewollt – oder du hast es erfolgreich verdrängt."
               } else {
-                "Sobald ein Wunsch abgekühlt ist, siehst du hier deine Bilanz."
+                "Sobald dein erster Wunsch aufgetaut ist, startet hier deine Ruhmeshalle."
               },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -320,7 +320,7 @@ private fun CategoryBreakdownCard(
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
         Text(
-          text = "Kategorie-Analyse",
+          text = "Wo dein Geld fast gelandet wäre",
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
@@ -351,7 +351,7 @@ private fun CategoryBreakdownCard(
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(
-            text = "Sieh, in welcher Kategorie du am meisten sparst.",
+            text = "Entlarve deine teuerste Schwachstelle nach Kategorie.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -453,10 +453,10 @@ private fun ArchiveItemRow(
 
   val reflectionTag = when {
     item.itemReflection == ReflectionAnswer.NONE -> null
-    skipped && item.itemReflection == ReflectionAnswer.NO -> "Nicht vermisst"
+    skipped && item.itemReflection == ReflectionAnswer.NO -> "Null vermisst"
     skipped && item.itemReflection == ReflectionAnswer.YES -> "Etwas vermisst"
-    !skipped && item.itemReflection == ReflectionAnswer.YES -> "Lohnte sich"
-    else -> "Eher Fehlkauf"
+    !skipped && item.itemReflection == ReflectionAnswer.YES -> "War es wert"
+    else -> "Klassischer Fehlkauf"
   }
 
   Card(
@@ -549,14 +549,18 @@ private fun AntiConsumerismTrophyCard(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-          text = "Umwelt- & Karma-Bilanz",
+          text = "Umwelt- & Anti-Konsum-Karma",
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
       }
       Spacer(modifier = Modifier.height(6.dp))
       Text(
-        text = "Durch $skippedCount vermiedene Impulskäufe hast du schätzungsweise ca. $co2Kg kg CO₂ und ${plasticGrams}g Plastikverpackungen eingespart.",
+        text = if (skippedCount == 0) {
+          "Noch 0 Impulskäufe abgewehrt. Sobald du das erste Plastik-Wunder im Eisfach besiegst, zählt hier dein CO₂- & Müll-Konto mit."
+        } else {
+          "Durch $skippedCount abgewehrte Impulskäufe hast du dem Planeten ca. $co2Kg kg CO₂ und ${plasticGrams} g Verpackungsplastik (und dir ein volles Regal) erspart."
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -571,12 +575,12 @@ private fun AntiConsumerismTrophyCard(
           modifier = Modifier.weight(1f),
         )
         TrophyBadge(
-          title = "Dopamin-Helden",
+          title = "Dopamin-Boss",
           unlocked = streak >= 3 || totalSavedCents >= 50_00L,
           modifier = Modifier.weight(1f),
         )
         TrophyBadge(
-          title = "Werbe-Resistent",
+          title = "Werbe-Immun",
           unlocked = skippedCount >= 5,
           modifier = Modifier.weight(1f),
         )
