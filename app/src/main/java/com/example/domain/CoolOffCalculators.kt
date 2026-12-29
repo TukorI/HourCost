@@ -9,10 +9,16 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
+import com.example.data.ImpulseCategory
+
 data class SharedPurchaseDraft(
   val title: String = "",
   val priceInput: String = "",
   val url: String = "",
+  val suggestedCategory: ImpulseCategory? = null,
+  val humorComment: String = "",
+  val wasTitleShortened: Boolean = false,
+  val missingPriceFromShare: Boolean = false,
 )
 
 object CoolOffCalculators {
@@ -21,9 +27,9 @@ object CoolOffCalculators {
 
   private val urlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
   private val priceNumberPattern =
-    """(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"""
+    """(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,](?:\d{1,2}|[-–—]))?)"""
   private val priceRegex = Regex(
-    """(?:(?:€|EUR|\$|CHF)\s*($priceNumberPattern))|(?:($priceNumberPattern)\s*(?:€|EUR|\$|CHF))""",
+    """(?:(?:€|\$|(?<![a-zA-Z])(?:EUR|EURO|USD|CHF)(?![a-zA-Z])|(?<![a-zA-Z])(?:Preis|Price)\s*:)\s*($priceNumberPattern))|(?:($priceNumberPattern)\s*(?:€|\$|(?<![a-zA-Z])(?:EUR|EURO|USD|CHF)(?![a-zA-Z])))""",
     RegexOption.IGNORE_CASE,
   )
 
@@ -85,6 +91,37 @@ object CoolOffCalculators {
     val monthlyTotalHours = (weeklyWorkHours + weeklyCommuteHours) * 4.3333
     if (monthlyTotalHours <= 0.0) return null
     return (freeMonthly / monthlyTotalHours).roundToLong().coerceAtLeast(100L)
+  }
+
+  /**
+   * For users without hourly work (e.g., students on BAföG, jobseekers/Bürgergeld, allowance).
+   * Converts the remaining free monthly budget into an equivalent hourly rate based on 30 days × ~5.33 waking discretionary hours (~160h/month)
+   * so existing time comparisons keep working smoothly alongside explicit budget percentages.
+   */
+  fun computeBudgetEquivalentHourlyCents(
+    monthlyNetCents: Long,
+    monthlyFixedCostsCents: Long,
+  ): Long? {
+    val freeMonthly = monthlyNetCents - monthlyFixedCostsCents.coerceAtLeast(0L)
+    if (monthlyNetCents <= 0L || freeMonthly <= 0L) return null
+    return (freeMonthly / 160.0).roundToLong().coerceAtLeast(100L)
+  }
+
+  fun formatBudgetShareHint(
+    priceCents: Long,
+    freeMonthlyBudgetCents: Long,
+    locale: Locale = Locale.getDefault(),
+  ): String? {
+    if (priceCents <= 0L || freeMonthlyBudgetCents <= 0L) return null
+    val pct = (priceCents.toDouble() / freeMonthlyBudgetCents.toDouble()) * 100.0
+    val days = (priceCents.toDouble() / (freeMonthlyBudgetCents.toDouble() / 30.0))
+    val pctText = if (pct >= 10.0) String.format(locale, "%.0f", pct) else String.format(locale, "%.1f", pct)
+    val daysText = String.format(locale, "%.1f", days)
+    return if (isGerman(locale)) {
+      "$pctText % vom Monatsbudget (≈ $daysText Tage)"
+    } else {
+      "$pctText% of monthly budget (≈ $daysText days)"
+    }
   }
 
   private val dotThousandsRegex = Regex("""^[1-9]\d{0,2}(?:\.\d{3})+$""")
@@ -292,7 +329,7 @@ object CoolOffCalculators {
     val withoutUrl = if (urlMatch.isNotEmpty()) rawText.replace(urlMatch, "") else rawText
     val priceResult = priceRegex.find(withoutUrl)
     val priceMatch = priceResult?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: ""
-    val withoutPrice = if (priceResult != null) withoutUrl.replace(priceResult.value, "") else withoutUrl
+    val withoutPrice = if (priceResult != null) withoutUrl.replaceFirst(priceResult.value, "") else withoutUrl
 
     var cleanTitle = withoutPrice
       .replace("\n", " ")
@@ -306,14 +343,25 @@ object CoolOffCalculators {
     if (priceResult != null) {
       cleanTitle = cleanTitle.replace(trailingPriceLeadInRegex, "").trim()
     }
-    cleanTitle = cleanTitle.take(80)
+    val rawTitleBeforeShorten = cleanTitle
+    val shortened = ProductHumor.shortenProductTitle(cleanTitle)
+    val wasShortened = shortened.isNotEmpty() && shortened.length + 3 < rawTitleBeforeShorten.length
 
-    val fallbackTitle = if (cleanTitle.isEmpty() && urlMatch.isNotEmpty()) {
+    val fallbackTitle = if (shortened.isEmpty() && urlMatch.isNotEmpty()) {
       extractTitleFromUrl(urlMatch, locale)
     } else {
-      cleanTitle
+      shortened
     }
-    return SharedPurchaseDraft(title = fallbackTitle, priceInput = priceMatch, url = urlMatch)
+    val insight = ProductHumor.analyzeProduct(fallbackTitle, urlMatch, locale)
+    return SharedPurchaseDraft(
+      title = fallbackTitle,
+      priceInput = priceMatch,
+      url = urlMatch,
+      suggestedCategory = if (insight.tag != "generic") insight.category else null,
+      humorComment = insight.roast,
+      wasTitleShortened = wasShortened,
+      missingPriceFromShare = urlMatch.isNotEmpty() && priceMatch.isEmpty(),
+    )
   }
 
   internal fun extractTitleFromUrl(

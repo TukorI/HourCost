@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,7 +59,10 @@ import com.example.R
 import com.example.data.ImpulseCategory
 import com.example.data.ImpulseMood
 import com.example.data.UserSettings
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.example.domain.CoolOffCalculators
+import com.example.domain.ProductHumor
 import com.example.domain.SatireCopy
 import com.example.domain.SharedPurchaseDraft
 import com.example.ui.theme.MonoLargeStyle
@@ -74,6 +78,7 @@ fun AddItemSheet(
   initialDraft: SharedPurchaseDraft? = null,
   draftNonce: Int = 0,
   onDismiss: () -> Unit,
+  onOpenCartImport: (() -> Unit)? = null,
   onConfirm: (
     title: String,
     priceCents: Long,
@@ -91,7 +96,7 @@ fun AddItemSheet(
   var isSubscription by rememberSaveable { mutableStateOf(false) }
   var sourceUrl by rememberSaveable { mutableStateOf(initialDraft?.url ?: "") }
   var note by rememberSaveable { mutableStateOf("") }
-  var category by rememberSaveable { mutableStateOf(ImpulseCategory.TECH) }
+  var category by rememberSaveable { mutableStateOf(initialDraft?.suggestedCategory ?: ImpulseCategory.TECH) }
   var mood by rememberSaveable { mutableStateOf(ImpulseMood.ANGEBOT) }
   var cooldownHours by rememberSaveable(settings.defaultCooldownHours) {
     mutableIntStateOf(settings.defaultCooldownHours)
@@ -103,6 +108,9 @@ fun AddItemSheet(
     mutableStateOf((settings.defaultCooldownHours / 24).coerceIn(1, 30).toString())
   }
   var appliedDraftNonce by rememberSaveable { mutableIntStateOf(draftNonce) }
+  var showShortenedHint by rememberSaveable { mutableStateOf(initialDraft?.wasTitleShortened == true) }
+  var showMissingPriceHint by rememberSaveable { mutableStateOf(initialDraft?.missingPriceFromShare == true) }
+  val priceFocusRequester = remember { FocusRequester() }
 
   LaunchedEffect(draftNonce, initialDraft) {
     val draft = initialDraft
@@ -110,8 +118,25 @@ fun AddItemSheet(
       title = draft.title
       priceInput = draft.priceInput
       sourceUrl = draft.url
+      draft.suggestedCategory?.let { category = it }
       note = ""
+      showShortenedHint = draft.wasTitleShortened
+      showMissingPriceHint = draft.missingPriceFromShare
       appliedDraftNonce = draftNonce
+    }
+  }
+
+  LaunchedEffect(showMissingPriceHint) {
+    if (showMissingPriceHint && priceInput.isBlank()) {
+      runCatching { priceFocusRequester.requestFocus() }
+    }
+  }
+
+  val productInsight = remember(title, sourceUrl) {
+    if (title.trim().length >= 3 || sourceUrl.isNotBlank()) {
+      ProductHumor.analyzeProduct(title.trim(), sourceUrl.trim())
+    } else {
+      null
     }
   }
 
@@ -179,10 +204,48 @@ fun AddItemSheet(
         }
       }
 
+      if (onOpenCartImport != null) {
+        Spacer(modifier = Modifier.height(12.dp))
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onOpenCartImport() }
+            .testTag("add_open_cart_import_button"),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.ShoppingCart,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSecondaryContainer,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = stringResource(R.string.add_import_cart_cta),
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+          }
+        }
+      }
+
       Spacer(modifier = Modifier.height(16.dp))
       OutlinedTextField(
         value = title,
-        onValueChange = { title = it },
+        onValueChange = {
+          title = it
+          showShortenedHint = false
+        },
         label = { Text(stringResource(R.string.add_field_title_label)) },
         placeholder = { Text(stringResource(R.string.add_field_title_placeholder)) },
         singleLine = true,
@@ -192,10 +255,52 @@ fun AddItemSheet(
           .testTag("add_title_input"),
       )
 
+      AnimatedVisibility(visible = showShortenedHint) {
+        Text(
+          text = stringResource(R.string.add_shortened_title_hint),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.secondary,
+          modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+        )
+      }
+
+      AnimatedVisibility(visible = productInsight != null && productInsight.roast.isNotBlank()) {
+        val insight = productInsight
+        if (insight != null && insight.roast.isNotBlank()) {
+          Surface(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(top = 8.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)),
+          ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+              if (insight.tag != "generic") {
+                Text(
+                  text = stringResource(R.string.add_detected_roast_label, insight.category.label.uppercase()),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+              }
+              Text(
+                text = insight.roast,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+              )
+            }
+          }
+        }
+      }
+
       Spacer(modifier = Modifier.height(12.dp))
       OutlinedTextField(
         value = priceInput,
-        onValueChange = { priceInput = it },
+        onValueChange = {
+          priceInput = it
+          if (it.isNotBlank()) showMissingPriceHint = false
+        },
         label = {
           Text(
             stringResource(
@@ -209,8 +314,26 @@ fun AddItemSheet(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier
           .fillMaxWidth()
+          .focusRequester(priceFocusRequester)
           .testTag("add_price_input"),
       )
+
+      AnimatedVisibility(visible = showMissingPriceHint && priceInput.isBlank()) {
+        Surface(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+          shape = RoundedCornerShape(10.dp),
+          color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+        ) {
+          Text(
+            text = stringResource(R.string.add_missing_price_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+          )
+        }
+      }
 
       Spacer(modifier = Modifier.height(10.dp))
       Surface(
@@ -304,25 +427,38 @@ fun AddItemSheet(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
               }
-              Text(
-                text = CoolOffCalculators.formatWorkTime(cents, settings.hourlyWageCents),
-                style = MonoLargeStyle,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-              )
-              val hoursPerWorkDay = if (settings.useFreeIncomeMode) {
-                (settings.weeklyWorkHours / settings.workDaysPerWeek.coerceIn(1, 7)).coerceIn(1.0, 16.0)
+              val budgetImpact = if (settings.budgetMode) {
+                CoolOffCalculators.formatBudgetShareHint(cents, settings.freeMonthlyBudgetCents)
               } else {
-                8.0
+                null
               }
-              Text(
-                text = stringResource(
-                  R.string.add_work_days_line,
-                  CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents, hoursPerWorkDay),
-                  CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
-              )
+              if (budgetImpact != null) {
+                Text(
+                  text = stringResource(R.string.add_budget_impact_line, budgetImpact),
+                  style = MonoLargeStyle,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+              } else {
+                Text(
+                  text = CoolOffCalculators.formatWorkTime(cents, settings.hourlyWageCents),
+                  style = MonoLargeStyle,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                val hoursPerWorkDay = if (settings.useFreeIncomeMode && settings.weeklyWorkHours >= 1.0) {
+                  (settings.weeklyWorkHours / settings.workDaysPerWeek.coerceIn(1, 7)).coerceIn(1.0, 16.0)
+                } else {
+                  8.0
+                }
+                Text(
+                  text = stringResource(
+                    R.string.add_work_days_line,
+                    CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents, hoursPerWorkDay),
+                    CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol),
+                  ),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                )
+              }
               Spacer(modifier = Modifier.height(3.dp))
               Text(
                 text = SatireCopy.workTimeRoast(workMinutes, isSubscription = isSubscription),

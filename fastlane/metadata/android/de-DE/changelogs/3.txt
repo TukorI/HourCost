@@ -1,0 +1,7 @@
+HourCost v1.3.0 — Neues Icon, Budget-Modus & Warenkorb-Import:
+• Neues, klares App-Icon (Sanduhr + Münze) & Monochrome-Support
+• Kompakte Einstellungen mit Sprachwahl (System, DE, EN)
+• Vorlagen: Vollzeit, Teilzeit (10 Std.), Studium & Budget (0 Std.)
+• Knappe Budgets (Fixkosten ≥ Einkommen) ehrlich unterstützt
+• Offline-Warenkorb-Import (CSV, TSV, JSON/Shopify & Copy-Paste)
+• Kürzere Shop-Titel, Produkt-Sprüche & Bugfixes (Android 7–12)

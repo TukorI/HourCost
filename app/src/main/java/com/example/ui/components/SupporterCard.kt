@@ -57,6 +57,7 @@ fun SupporterSettingsCard(
   onSelectThemeStyle: (SupporterThemeStyle) -> Unit,
   onShowToast: (String) -> Unit,
   modifier: Modifier = Modifier,
+  showOuterCard: Boolean = true,
 ) {
   val context = LocalContext.current
   val uriHandler = LocalUriHandler.current
@@ -80,21 +81,8 @@ fun SupporterSettingsCard(
     settings.discreetMode,
   )
 
-  Card(
-    modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    border = BorderStroke(
-      width = 1.dp,
-      color = if (settings.isSupporter) {
-        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)
-      } else {
-        MaterialTheme.colorScheme.outlineVariant
-      },
-    ),
-    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-  ) {
-    Column(modifier = Modifier.padding(18.dp)) {
+  val contentBody: @Composable () -> Unit = {
+    Column(modifier = if (showOuterCard) Modifier.padding(18.dp) else Modifier.fillMaxWidth()) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -374,6 +362,29 @@ fun SupporterSettingsCard(
           color = MaterialTheme.colorScheme.tertiary,
         )
       }
+    }
+  }
+
+  if (showOuterCard) {
+    Card(
+      modifier = modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(20.dp),
+      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+      border = BorderStroke(
+        width = 1.dp,
+        color = if (settings.isSupporter) {
+          MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)
+        } else {
+          MaterialTheme.colorScheme.outlineVariant
+        },
+      ),
+      elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+      contentBody()
+    }
+  } else {
+    Box(modifier = modifier.fillMaxWidth()) {
+      contentBody()
     }
   }
 }

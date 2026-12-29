@@ -229,11 +229,13 @@ fun HeroSavingsCard(
                 modifier = Modifier.size(15.dp),
               )
               Spacer(modifier = Modifier.width(6.dp))
+              val perMonthUnit = stringResource(R.string.unit_per_month)
               Text(
-                text = if (settings.discreetMode) {
-                  "•••/h"
-                } else {
-                  "${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/h"
+                text = when {
+                  settings.discreetMode && settings.budgetMode -> "•••$perMonthUnit"
+                  settings.discreetMode -> "•••/h"
+                  settings.budgetMode -> "${CoolOffCalculators.formatMoneyWholeIfClean(settings.freeMonthlyBudgetCents, settings.currencySymbol)}$perMonthUnit"
+                  else -> "${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/h"
                 },
                 style = MonoBadgeStyle,
                 color = Color.White,
@@ -369,52 +371,82 @@ fun SetupWageBanner(
     modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(18.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
-    Row(
+    Column(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
+        .padding(start = 16.dp, top = 12.dp, bottom = 14.dp, end = 6.dp),
     ) {
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = stringResource(R.string.setup_wage_title),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        val wageDisplay = if (discreetMode) {
-          "•••"
-        } else {
-          CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+      ) {
+        Surface(
+          shape = RoundedCornerShape(10.dp),
+          color = MaterialTheme.colorScheme.primaryContainer,
+          modifier = Modifier.padding(top = 2.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.Tune,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier
+              .padding(7.dp)
+              .size(18.dp),
+          )
         }
-        Text(
-          text = stringResource(
-            R.string.setup_wage_body,
-            wageDisplay,
-          ),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = stringResource(R.string.setup_wage_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Spacer(modifier = Modifier.height(3.dp))
+          val wageDisplay = if (discreetMode) {
+            "•••"
+          } else {
+            CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)
+          }
+          Text(
+            text = stringResource(R.string.setup_wage_body, wageDisplay),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        IconButton(onClick = onDismiss) {
+          Icon(
+            imageVector = Icons.Outlined.Close,
+            contentDescription = stringResource(R.string.cd_dismiss_hint),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+          )
+        }
       }
-      Spacer(modifier = Modifier.width(8.dp))
-      FilledTonalButton(
-        onClick = onConfigure,
+      Spacer(modifier = Modifier.height(10.dp))
+      Row(
         modifier = Modifier
+          .fillMaxWidth()
+          .padding(end = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        StepBadge(stringResource(R.string.setup_step_1), Modifier.weight(1f))
+        StepBadge(stringResource(R.string.setup_step_2), Modifier.weight(1f))
+        StepBadge(stringResource(R.string.setup_step_3), Modifier.weight(1f))
+      }
+      Spacer(modifier = Modifier.height(12.dp))
+      Button(
+        onClick = onConfigure,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(end = 10.dp)
           .heightIn(min = 48.dp)
           .testTag("setup_wage_button"),
       ) {
         Text(stringResource(R.string.setup_wage_cta))
-      }
-      IconButton(onClick = onDismiss) {
-        Icon(
-          imageVector = Icons.Outlined.Close,
-          contentDescription = stringResource(R.string.cd_dismiss_hint),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(18.dp),
-        )
       }
     }
   }
@@ -790,11 +822,18 @@ fun EmptyVaultHero(
               fontWeight = FontWeight.SemiBold,
               color = MaterialTheme.colorScheme.onSurface,
             )
+            val emptySubText = when {
+              settings.discreetMode -> stringResource(R.string.empty_example_sub, wageHintDisplay)
+              settings.budgetMode && settings.freeMonthlyBudgetCents > 0L -> {
+                CoolOffCalculators.formatBudgetShareHint(12_000L, settings.freeMonthlyBudgetCents)?.let { hint ->
+                  stringResource(R.string.empty_example_sub_budget, hint)
+                } ?: stringResource(R.string.empty_example_sub_tight, settings.currencySymbol)
+              }
+              settings.budgetMode -> stringResource(R.string.empty_example_sub_tight, settings.currencySymbol)
+              else -> stringResource(R.string.empty_example_sub, wageHintDisplay)
+            }
             Text(
-              text = stringResource(
-                R.string.empty_example_sub,
-                wageHintDisplay,
-              ),
+              text = emptySubText,
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

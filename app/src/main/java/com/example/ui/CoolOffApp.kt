@@ -58,6 +58,7 @@ import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.domain.SharedPurchaseDraft
 import com.example.ui.components.AddItemSheet
+import com.example.ui.components.CartImportSheet
 import com.example.ui.components.ItemDetailSheet
 import com.example.ui.screens.ArchiveScreen
 import com.example.ui.screens.SettingsScreen
@@ -80,16 +81,21 @@ enum class CoolOffTab(
 fun CoolOffApp(viewModel: CoolOffViewModel) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val pendingDraft by viewModel.pendingDraft.collectAsStateWithLifecycle()
+  val pendingCartImport by viewModel.pendingCartImport.collectAsStateWithLifecycle()
   val pendingOpenAdd by viewModel.pendingOpenAdd.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   val haptics = LocalHapticFeedback.current
   val undoLabel = stringResource(R.string.action_undo)
+  val browserFailedMsg = stringResource(R.string.toast_browser_failed)
 
   var currentTab by rememberSaveable { mutableStateOf(CoolOffTab.VAULT) }
   var showAddSheet by rememberSaveable { mutableStateOf(false) }
+  var showCartImportSheet by rememberSaveable { mutableStateOf(false) }
   var activeDraft by remember { mutableStateOf<SharedPurchaseDraft?>(null) }
+  var activeCartRawText by remember { mutableStateOf<String?>(null) }
   var draftNonce by rememberSaveable { mutableStateOf(0) }
+  var cartImportNonce by rememberSaveable { mutableStateOf(0) }
   var selectedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
 
   val selectedItem: CoolOffItem? = remember(selectedItemId, uiState.items) {
@@ -102,8 +108,21 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       activeDraft = draft
       draftNonce += 1
       currentTab = CoolOffTab.VAULT
+      showCartImportSheet = false
       showAddSheet = true
       viewModel.consumePendingDraft()
+    }
+  }
+
+  LaunchedEffect(pendingCartImport) {
+    val rawCart = pendingCartImport
+    if (!rawCart.isNullOrBlank()) {
+      activeCartRawText = rawCart
+      cartImportNonce += 1
+      currentTab = CoolOffTab.VAULT
+      showAddSheet = false
+      showCartImportSheet = true
+      viewModel.consumePendingCartImport()
     }
   }
 
@@ -128,7 +147,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
           )
           if (result == SnackbarResult.ActionPerformed && event.undoItem != null) {
             val prev = event.undoItem
-            if (uiState.items.any { it.id == prev.id }) {
+            if (viewModel.uiState.value.items.any { it.id == prev.id }) {
               viewModel.undoDecision(prev)
             } else {
               viewModel.restoreDeletedItem(prev)
@@ -286,6 +305,9 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 onSaveFreeIncomeProfile = { net, fixed, weekly, commute, days ->
                   viewModel.saveFreeIncomeProfile(net, fixed, weekly, commute, days)
                 },
+                onSaveBudgetProfile = { net, fixed ->
+                  viewModel.saveBudgetProfile(net, fixed)
+                },
                 onSelectDefaultCooldown = { viewModel.updateDefaultCooldown(it) },
                 onSelectCurrency = { viewModel.updateCurrency(it) },
                 onSaveGoal = { name, target -> viewModel.updateSavingsGoal(name, target) },
@@ -296,6 +318,10 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 buildExportCsv = { viewModel.buildExportCsv() },
                 buildExportJson = { viewModel.buildExportJson() },
                 onImportBackupJson = { viewModel.importBackupJson(it) },
+                onOpenCartImport = {
+                  activeCartRawText = null
+                  showCartImportSheet = true
+                },
                 onShowToast = { msg ->
                   scope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
@@ -319,6 +345,12 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
         showAddSheet = false
         activeDraft = null
       },
+      onOpenCartImport = {
+        showAddSheet = false
+        activeDraft = null
+        activeCartRawText = null
+        showCartImportSheet = true
+      },
       onConfirm = { title, cents, category, mood, cooldownHours, note, sourceUrl, isSubscription ->
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         viewModel.parkNewItem(
@@ -333,6 +365,30 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
         )
         showAddSheet = false
         activeDraft = null
+      },
+    )
+  }
+
+  if (showCartImportSheet) {
+    CartImportSheet(
+      settings = uiState.settings,
+      initialRawText = activeCartRawText,
+      importNonce = cartImportNonce,
+      onDismiss = {
+        showCartImportSheet = false
+        activeCartRawText = null
+      },
+      onConfirmImport = { items, cooldownHours, mood ->
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.parkMultipleItems(items, cooldownHours, mood)
+        showCartImportSheet = false
+        activeCartRawText = null
+      },
+      onShowToast = { msg ->
+        scope.launch {
+          snackbarHostState.currentSnackbarData?.dismiss()
+          snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
+        }
       },
     )
   }
@@ -377,6 +433,15 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       onDelete = {
         viewModel.deleteItem(item)
         selectedItemId = null
+      },
+      onOpenLinkFailed = {
+        scope.launch {
+          snackbarHostState.currentSnackbarData?.dismiss()
+          snackbarHostState.showSnackbar(
+            message = browserFailedMsg,
+            duration = SnackbarDuration.Short,
+          )
+        }
       },
     )
   }

@@ -94,6 +94,7 @@ fun ItemDetailSheet(
   onExtend24h: () -> Unit,
   onMoveBackToCooling: () -> Unit,
   onDelete: () -> Unit,
+  onOpenLinkFailed: () -> Unit = {},
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val uriHandler = LocalUriHandler.current
@@ -475,12 +476,18 @@ fun ItemDetailSheet(
         )
       }
       Spacer(modifier = Modifier.height(4.dp))
-      val hoursPerWorkDay = if (settings.useFreeIncomeMode) {
+      val budgetShareLine = if (!settings.discreetMode && settings.budgetMode && settings.freeMonthlyBudgetCents > 0L) {
+        val basisCents = if (item.isSubscription) item.monthlyPriceCents else item.priceCents
+        CoolOffCalculators.formatBudgetShareHint(basisCents, settings.freeMonthlyBudgetCents)
+      } else {
+        null
+      }
+      val hoursPerWorkDay = if (settings.useFreeIncomeMode && !settings.budgetMode && settings.weeklyWorkHours >= 1.0) {
         (settings.weeklyWorkHours / settings.workDaysPerWeek.coerceIn(1, 7)).coerceIn(1.0, 16.0)
       } else {
         8.0
       }
-      val workDaysSuffix = if (settings.discreetMode) {
+      val workDaysSuffix = if (settings.discreetMode || settings.budgetMode) {
         ""
       } else {
         CoolOffCalculators.formatWorkDaysOptional(
@@ -490,7 +497,7 @@ fun ItemDetailSheet(
         )?.let { " · $it" } ?: ""
       }
       Text(
-        text = stringResource(
+        text = budgetShareLine ?: stringResource(
           if (item.isSubscription) R.string.detail_life_time_sub else R.string.detail_life_time,
           CoolOffCalculators.formatWorkTimeDiscreet(
             item.priceCents,
@@ -545,6 +552,7 @@ fun ItemDetailSheet(
         TextButton(
           onClick = {
             runCatching { uriHandler.openUri(safeUrl) }
+              .onFailure { onOpenLinkFailed() }
           },
           modifier = Modifier.heightIn(min = 48.dp),
         ) {

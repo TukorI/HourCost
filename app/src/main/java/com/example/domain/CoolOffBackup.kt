@@ -40,6 +40,7 @@ object CoolOffBackup {
           put("notificationsEnabled", settings.notificationsEnabled)
           put("isSupporter", settings.isSupporter)
           put("themeStyle", settings.themeStyle.name)
+          put("budgetMode", settings.budgetMode)
         },
       )
       put(
@@ -84,7 +85,9 @@ object CoolOffBackup {
         rawTheme
       }
       val rawWeeklyHours = s.optDouble("weeklyWorkHours", 40.0)
-      val safeWeeklyHours = if (rawWeeklyHours.isFinite()) rawWeeklyHours.coerceIn(1.0, 168.0) else 40.0
+      val budgetMode = s.optBoolean("budgetMode", false)
+      val minHours = if (budgetMode) 0.0 else 1.0
+      val safeWeeklyHours = if (rawWeeklyHours.isFinite()) rawWeeklyHours.coerceIn(minHours, 168.0) else 40.0
       UserSettings(
         hourlyWageCents = s.optLong("hourlyWageCents", 1800L).coerceAtLeast(100L),
         useFreeIncomeMode = s.optBoolean("useFreeIncomeMode", false),
@@ -102,6 +105,7 @@ object CoolOffBackup {
         notificationsEnabled = s.optBoolean("notificationsEnabled", true),
         isSupporter = parsedIsSupporter,
         themeStyle = safeTheme,
+        budgetMode = budgetMode,
       )
     }
 
@@ -165,5 +169,5 @@ object CoolOffBackup {
   }
 
   private fun dedupKey(item: CoolOffItem): String =
-    "${item.title.trim().lowercase()}|${item.priceCents}|${item.createdAtMillis}|${item.status}"
+    "${item.title.trim().lowercase(java.util.Locale.ROOT)}|${item.priceCents}|${item.createdAtMillis}|${item.status}"
 }

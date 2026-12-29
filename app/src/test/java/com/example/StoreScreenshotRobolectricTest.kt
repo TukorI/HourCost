@@ -123,6 +123,7 @@ class StoreScreenshotRobolectricTest {
               uiState = lightVaultState,
               onSaveHourlyWage = {},
               onSaveFreeIncomeProfile = { _, _, _, _, _ -> },
+              onSaveBudgetProfile = { _, _ -> },
               onSelectDefaultCooldown = {},
               onSelectCurrency = {},
               onSaveGoal = { _, _ -> },

@@ -15,7 +15,7 @@
     <!-- Navigation & common -->
     <string name="nav_vault">Freezer</string>
     <string name="nav_archive">Stats</string>
-    <string name="nav_settings">Calculator</string>
+    <string name="nav_settings">Settings</string>
     <string name="fab_chill">Put on ice</string>
     <string name="cd_chill_impulse">Put impulse on ice</string>
     <string name="action_undo">Undo</string>
@@ -25,6 +25,7 @@
     <string name="badge_supporter">SUPPORTER</string>
     <string name="badge_extra">EXTRA</string>
     <string name="badge_sub_year">SUB/YR</string>
+    <string name="unit_per_month">/mo</string>
 
     <!-- Vault screen & Hero -->
     <string name="cd_show_amounts">Show amounts</string>
@@ -41,9 +42,12 @@
     <string name="section_cooling">On ice (%1$d)</string>
 
     <!-- Setup wage banner -->
-    <string name="setup_wage_title">What is your hour really worth?</string>
-    <string name="setup_wage_body">Currently %1$s/h. Subtract rent &amp; commute — suddenly every “deal” hurts honestly.</string>
-    <string name="setup_wage_cta">Set up</string>
+    <string name="setup_wage_title">Quick setup (30 sec): Make prices hurt honestly</string>
+    <string name="setup_wage_body">Right now we estimate %1$s/h. Add your income or monthly budget (job, part-time, student, or benefits) for real numbers.</string>
+    <string name="setup_step_1">1. Income / budget</string>
+    <string name="setup_step_2">2. Fixed costs</string>
+    <string name="setup_step_3">3. Hours (or 0h)</string>
+    <string name="setup_wage_cta">Set up now</string>
     <string name="cd_dismiss_hint">Dismiss hint</string>
 
     <!-- Cards -->
@@ -58,6 +62,8 @@
     <!-- Empty Vault Hero -->
     <string name="empty_eyebrow">REALITY CHECK</string>
     <string name="empty_example_sub">at %1$s/h — for one “Need it right now!” item</string>
+    <string name="empty_example_sub_budget">%1$s — for one “Need it right now!” item</string>
+    <string name="empty_example_sub_tight">tight budget (0 %1$s buffer) — strict warning active</string>
     <string name="empty_title">Your freezer is empty (suspiciously sensible)</string>
     <string name="empty_body">Put impulse buys on ice instead of hammering “Buy now”. After 72 hours, almost every “must-have” looks surprisingly skippable.</string>
     <string name="empty_step_1">1. Put on ice</string>
@@ -95,6 +101,39 @@
     <string name="add_note_label">Note to your wiser future self (optional)</string>
     <string name="add_note_placeholder">e.g. Does this solve a real problem or just boredom?</string>
     <string name="add_confirm_cta">Put on ice for %1$s</string>
+    <string name="add_missing_price_hint">No price came with that link — Amazon &amp; most shops only share title + URL (and HourCost stays 100% offline). Type the price quickly!</string>
+    <string name="add_shortened_title_hint">Tab clutter trimmed automatically — edit anytime.</string>
+    <string name="add_detected_roast_label">DETECTED · %1$s</string>
+    <string name="add_budget_impact_line">%1$s</string>
+    <string name="add_import_cart_cta">Import shopping cart (CSV / JSON / Text)</string>
+
+    <!-- Cart Import Sheet -->
+    <string name="cart_title">Import shopping cart</string>
+    <string name="cart_subtitle">Load a shop export or paste your cart — 100% offline.</string>
+    <string name="cart_tab_file">Choose file</string>
+    <string name="cart_tab_paste">Paste text</string>
+    <string name="cart_pick_file_cta">Pick CSV, JSON, or TXT file</string>
+    <string name="cart_pick_file_hint">Works with CSV/TSV exports (e.g. Geizhals, hardware shops, Shopify JSON) and copied cart lists.</string>
+    <string name="cart_paste_label">Paste cart text, CSV, or JSON</string>
+    <string name="cart_paste_placeholder">e.g.\n2x Sony Headphones - 279.00 €\nUSB-C Cable 14.99 €</string>
+    <string name="cart_paste_clipboard_cta">Paste from clipboard</string>
+    <string name="cart_summary_header">%1$d items · %2$s = %3$s</string>
+    <string name="cart_summary_budget">%1$d items · %2$s (%3$s)</string>
+    <string name="cart_format_badge">Detected: %1$s</string>
+    <string name="cart_select_all">All</string>
+    <string name="cart_select_none">None</string>
+    <string name="cart_qty_badge">%1$d×</string>
+    <string name="cart_missing_price">No price detected</string>
+    <string name="cart_empty_parsed">No items detected yet. Try a CSV/JSON export or one item per line with a price.</string>
+    <string name="cart_confirm_cta">Put %1$d items on ice (%2$s)</string>
+    <string name="cart_confirm_single_cta">Put 1 item on ice (%1$s)</string>
+    <string name="cart_roast_big">Your cart is staging a heist on your free time. Freeze it first!</string>
+    <string name="cart_roast_multi">Multiple items at once — peak “free shipping” energy detected.</string>
+    <string name="cart_file_read_error">Could not read cart file</string>
+    <string name="cart_clipboard_empty">Clipboard is empty</string>
+    <string name="settings_import_cart_cta">Import shopping cart (CSV, JSON, Text)</string>
+    <string name="toast_cart_imported">%1$d cart items put on ice for %2$s</string>
+    <string name="toast_cart_imported_single">1 cart item put on ice for %1$s</string>
 
     <!-- Item Detail Sheet -->
     <string name="cd_edit_item">Edit item</string>
@@ -154,21 +193,48 @@
     <string name="trophy_ad_immune">Ad-Immune</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Calculator &amp; Freezer</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_sec_income">Income &amp; Budget</string>
+    <string name="settings_sec_app">Language &amp; App</string>
+    <string name="settings_sec_goal">Savings Goal</string>
+    <string name="settings_sec_goal_empty">None set</string>
+    <string name="settings_sec_backup">Backup &amp; Export</string>
+    <string name="settings_sec_backup_sub">100% offline · JSON &amp; CSV</string>
+    <string name="settings_sec_supporter">Coffee &amp; Supporter</string>
+    <string name="settings_mode_quick">Quick (/h)</string>
+    <string name="settings_mode_work">Job</string>
+    <string name="settings_mode_budget">Budget</string>
+    <string name="settings_language_heading">Language</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_lang_de">Deutsch</string>
+    <string name="settings_lang_en">English</string>
     <string name="settings_wage_free_title">Disposable hourly wage (brutally honest)</string>
     <string name="settings_wage_direct_title">Your life-time exchange rate</string>
     <string name="settings_wage_example">100 %1$s currently cost you %2$s of your finite life time.</string>
     <string name="settings_direct_wage_label">Direct rate / h (%1$s)</string>
     <string name="settings_set_cta">Apply</string>
-    <string name="settings_honest_title">The brutally honest hourly wage</string>
-    <string name="settings_honest_body">Subtracts rent, bills &amp; contracts and counts your commute as work time. Suddenly every “30% off deal” loses its magic.</string>
-    <string name="settings_net_label">Monthly net</string>
-    <string name="settings_fixed_label">Fixed costs/mo</string>
-    <string name="settings_weekly_hours_label">Hrs/wk</string>
-    <string name="settings_commute_label">Commute min/d</string>
+    <string name="settings_honest_title">Honest rate or monthly budget</string>
+    <string name="settings_honest_body">Pick a starting preset below — works for full-time, part-time (e.g. 10h/wk), students, or monthly benefits with 0 work hours.</string>
+    <string name="settings_preset_fulltime">Full-time</string>
+    <string name="settings_preset_parttime">Part-time (10h)</string>
+    <string name="settings_preset_student">Student / BAföG</string>
+    <string name="settings_preset_budget">Benefits / Budget</string>
+    <string name="settings_guide_budget">Budget mode (0h/wk): We measure prices as % of your free monthly budget and budget days — no hourly wage needed.</string>
+    <string name="settings_guide_work">Tip: Enter net income per month, rent &amp; bills as fixed costs, and your real weekly hours (even 5–10h works!).</string>
+    <string name="settings_net_label">Income / mo</string>
+    <string name="settings_net_budget_label">Benefits / Budget / mo</string>
+    <string name="settings_fixed_label">Fixed costs / mo</string>
+    <string name="settings_weekly_hours_label">Hrs/wk (0=Budget)</string>
+    <string name="settings_commute_label">Commute min/day (optional)</string>
     <string name="settings_work_days_label">Days/wk</string>
     <string name="settings_free_preview">Preview: %1$s/h free → 120 %2$s = %3$s</string>
+    <string name="settings_budget_preview">Free monthly budget: %1$s → 50 %2$s = %3$s</string>
+    <string name="settings_budget_tight_preview">Tight budget: fixed costs meet/exceed income (0 %1$s buffer). We use a strict 1 %1$s/h scale so every purchase clearly warns you.</string>
     <string name="settings_apply_honest_cta">Use honest hourly rate</string>
+    <string name="settings_apply_budget_cta">Use monthly budget mode</string>
+    <string name="settings_budget_zero_summary">0 %1$s free/mo</string>
+    <string name="settings_wage_budget_title">Monthly budget mode (active)</string>
+    <string name="settings_budget_example">Free budget: %1$s/mo · 50 %2$s = %3$s</string>
     <string name="settings_notif_title">Local reminders</string>
     <string name="settings_notif_body">Alerts you when an item thaws or when the 7-day reality check is due.</string>
     <string name="settings_notif_missing_perm">Android permission missing — tap switch to enable reminders.</string>
@@ -218,6 +284,9 @@
     <string name="toast_wage_updated">Hourly wage updated</string>
     <string name="toast_free_wage_invalid">Please check monthly net &gt; fixed costs and weekly hours</string>
     <string name="toast_free_wage_saved">Disposable hourly wage saved: %1$s/h</string>
+    <string name="toast_budget_invalid">Please enter a monthly income/budget greater than 0</string>
+    <string name="toast_budget_saved">Budget mode saved (%1$s free/month)</string>
+    <string name="toast_budget_tight_saved">Tight-budget mode saved (0 buffer — strict warning active)</string>
     <string name="toast_goal_saved">Savings goal saved</string>
     <string name="toast_goal_removed">Savings goal removed</string>
     <string name="toast_notif_enabled">Local reminders enabled</string>
@@ -236,7 +305,7 @@
     <string name="toast_import_with_dups">%1$d imported (%2$d duplicates skipped)</string>
     <string name="toast_import_success">%1$d entries imported from backup</string>
     <string name="toast_invalid_wage">Please enter a valid hourly wage of at least 1 %1$s</string>
-    <string name="toast_invalid_net_hours">Please check monthly net and weekly hours (1–168)</string>
+    <string name="toast_invalid_net_hours">Please check monthly income and weekly hours (0–168)</string>
     <string name="toast_invalid_fixed">Please enter valid fixed costs</string>
     <string name="toast_invalid_commute">Please enter commute time between 0 and 360 min/day</string>
     <string name="toast_invalid_days">Please enter work days per week (1–7)</string>

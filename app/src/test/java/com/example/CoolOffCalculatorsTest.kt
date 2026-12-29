@@ -278,4 +278,168 @@ class CoolOffCalculatorsTest {
     assertTrue(csv.contains(",NO,"))
     assertTrue(csv.contains("150"))
   }
+
+  @Test
+  fun productHumor_shortensNoisyAmazonTitleAndGeneratesRoasts() {
+    val noisy = "Sony WH-1000XM5 Kabellose Noise-Cancelling Over-Ear-Kopfhörer, bis zu 30 Stunden Akkulaufzeit, Bluetooth, Schwarz, inkl. Case | Amazon.de https://amzn.eu/d/01abcDEF"
+    val draft = CoolOffCalculators.parseSharedText(noisy, Locale.GERMANY)
+    assertTrue(draft.wasTitleShortened)
+    assertTrue(draft.missingPriceFromShare)
+    assertTrue(draft.title.length <= 46)
+    assertEquals(com.example.data.ImpulseCategory.TECH, draft.suggestedCategory)
+    assertTrue(draft.humorComment.contains("Kopfhörer"))
+
+    val sneakers = com.example.domain.ProductHumor.analyzeProduct("Nike Air Max Sneaker", "", Locale.US)
+    assertEquals(com.example.data.ImpulseCategory.MODE, sneakers.category)
+    assertTrue(sneakers.roast.contains("shoes"))
+
+    val lego = com.example.domain.ProductHumor.analyzeProduct("LEGO Star Wars Set", "", Locale.GERMANY)
+    assertEquals(com.example.data.ImpulseCategory.HOBBY, lego.category)
+    assertTrue(lego.roast.contains("Bauen"))
+  }
+
+  @Test
+  fun partTimeTenHoursAndBudgetMode_calculateAccurately() {
+    val partTimeWage = CoolOffCalculators.computeFreeHourlyWageCents(
+      monthlyNetCents = 90_000L,
+      monthlyFixedCostsCents = 45_000L,
+      weeklyWorkHours = 10.0,
+      dailyCommuteMinutes = 30,
+      workDaysPerWeek = 2,
+    )
+    assertEquals(944L, partTimeWage)
+
+    val budgetHourly = CoolOffCalculators.computeBudgetEquivalentHourlyCents(
+      monthlyNetCents = 56_300L,
+      monthlyFixedCostsCents = 15_000L,
+    )
+    assertEquals(258L, budgetHourly)
+
+    val hintDe = CoolOffCalculators.formatBudgetShareHint(10_325L, 41_300L, Locale.GERMANY)
+    assertEquals("25 % vom Monatsbudget (≈ 7,5 Tage)", hintDe)
+
+    val hintEn = CoolOffCalculators.formatBudgetShareHint(10_325L, 41_300L, Locale.US)
+    assertEquals("25% of monthly budget (≈ 7.5 days)", hintEn)
+
+    assertNull(CoolOffCalculators.computeBudgetEquivalentHourlyCents(50_000L, 60_000L))
+  }
+
+  @Test
+  fun parseSharedText_handlesAdditionalPriceFormats() {
+    val euroWord = CoolOffCalculators.parseSharedText("Kaffeemaschine 79,90 Euro https://shop.de/kaffee")
+    assertEquals("79,90", euroWord.priceInput)
+    assertFalse(euroWord.missingPriceFromShare)
+
+    val dashCents = CoolOffCalculators.parseSharedText("Buch Preis: 24,- € https://shop.de/buch")
+    assertEquals("24,-", dashCents.priceInput)
+    assertEquals(2400L, CoolOffCalculators.parsePriceToCents(dashCents.priceInput))
+  }
+
+  @Test
+  fun cartImportParser_parsesCsvWithSemicolonAndQuantities() {
+    val csv = """
+      Produktname;Menge;Einzelpreis;URL
+      "Sony WH-1000XM5 Kopfhörer, schwarz";1;279,00 €;https://shop.de/xm5
+      "USB-C Kabel";2;12,50 €;https://shop.de/cable
+      Gesamtsumme;;304,00 €;
+    """.trimIndent()
+    val result = com.example.domain.CartImportParser.parse(csv, Locale.GERMANY)
+    assertEquals(com.example.domain.CartImportFormat.CSV, result.format)
+    assertEquals(2, result.items.size)
+    assertEquals(27900L, result.items[0].totalPriceCents)
+    assertEquals(com.example.data.ImpulseCategory.TECH, result.items[0].category)
+    assertEquals(2, result.items[1].quantity)
+    assertEquals(2500L, result.items[1].totalPriceCents)
+  }
+
+  @Test
+  fun cartImportParser_parsesJsonIncludingShopifyCents() {
+    val shopifyJson = """
+      {
+        "items": [
+          {
+            "product_title": "Nike Air Max Sneaker",
+            "quantity": 1,
+            "final_price": 13999,
+            "final_line_price": 13999,
+            "url": "https://store.example/sneaker"
+          },
+          {
+            "product_title": "Coffee Mug",
+            "quantity": 2,
+            "final_price": 1500,
+            "final_line_price": 3000
+          }
+        ]
+      }
+    """.trimIndent()
+    val result = com.example.domain.CartImportParser.parse(shopifyJson, Locale.US)
+    assertEquals(com.example.domain.CartImportFormat.JSON, result.format)
+    assertEquals(2, result.items.size)
+    assertEquals(13999L, result.items[0].totalPriceCents)
+    assertEquals(com.example.data.ImpulseCategory.MODE, result.items[0].category)
+    assertEquals(2, result.items[1].quantity)
+    assertEquals(3000L, result.items[1].totalPriceCents)
+  }
+
+  @Test
+  fun cartImportParser_parsesCopiedTextAndMultilineCart() {
+    val pasted = """
+      2x Logitech G Pro Wireless - 119,90 € https://shop.de/mouse
+      Espresso Tasse
+      19,50 €
+      Zwischensumme: 259,30 €
+    """.trimIndent()
+    val result = com.example.domain.CartImportParser.parse(pasted, Locale.GERMANY)
+    assertEquals(com.example.domain.CartImportFormat.TEXT, result.format)
+    assertEquals(2, result.items.size)
+    assertEquals(2, result.items[0].quantity)
+    assertEquals(23980L, result.items[0].totalPriceCents)
+    assertEquals(1950L, result.items[1].totalPriceCents)
+    assertTrue(com.example.domain.CartImportParser.isLikelyCartShare(pasted, Locale.GERMANY))
+  }
+
+  @Test
+  fun cartImportParser_readStreamBounded_capsOutput() {
+    val payload = "A".repeat(200)
+    val bounded = com.example.domain.CartImportParser.readStreamBounded(
+      payload.byteInputStream(Charsets.UTF_8),
+      maxBytes = 64,
+    )
+    assertEquals(64, bounded.length)
+  }
+
+  @Test
+  fun cartImportParser_handlesCurrencyWordBoundariesCsvSubstringsAndTrailingCommas() {
+    val shared = CoolOffCalculators.parseSharedText("Europapier 12 https://shop.de/block")
+    assertEquals("", shared.priceInput)
+    assertTrue(shared.missingPriceFromShare)
+
+    val csv = """
+      Bezeichnung;Stückzahl;Einzelpreis (inkl. MwSt.)
+      "Kaffeemühle";2;45,50 €
+    """.trimIndent()
+    val csvResult = com.example.domain.CartImportParser.parse(csv, Locale.GERMANY)
+    assertEquals(com.example.domain.CartImportFormat.CSV, csvResult.format)
+    assertEquals(1, csvResult.items.size)
+    assertEquals(2, csvResult.items[0].quantity)
+    assertEquals(9100L, csvResult.items[0].totalPriceCents)
+
+    val json = """
+      {
+        "items": [
+          {"name": "Desk Lamp", "price": "39.99", "qty": 1,},
+        ],
+      }
+    """.trimIndent()
+    val jsonResult = com.example.domain.CartImportParser.parse(json, Locale.US)
+    assertEquals(com.example.domain.CartImportFormat.JSON, jsonResult.format)
+    assertEquals(1, jsonResult.items.size)
+    assertEquals(3999L, jsonResult.items[0].totalPriceCents)
+
+    val freeText = "Europapier 12\nUSB Hub 29,99 EUR"
+    val textResult = com.example.domain.CartImportParser.parse(freeText, Locale.GERMANY)
+    assertEquals(1, textResult.items.size)
+    assertEquals(2999L, textResult.items[0].totalPriceCents)
+  }
 }

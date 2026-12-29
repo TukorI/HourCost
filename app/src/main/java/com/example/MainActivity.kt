@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,10 +15,15 @@ import com.example.data.UserSettingsRepository
 import com.example.notifications.CoolOffReminderScheduler
 import com.example.ui.CoolOffApp
 import com.example.ui.CoolOffViewModel
+import com.example.ui.LanguageManager
 import com.example.ui.theme.CoolOffTheme
 import com.example.widget.CoolOffWidgetProvider
 
 class MainActivity : ComponentActivity() {
+
+  override fun attachBaseContext(newBase: Context) {
+    super.attachBaseContext(LanguageManager.wrapContext(newBase))
+  }
 
   private val viewModel: CoolOffViewModel by viewModels {
     val db = CoolOffDatabase.getInstance(applicationContext)
@@ -50,22 +56,42 @@ class MainActivity : ComponentActivity() {
 
   private fun handleIncomingIntent(intent: Intent?) {
     if (intent == null) return
-    if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
-      val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
-      val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-      val combined = when {
-        sharedSubject.isNotEmpty() && sharedText.isNotEmpty() && !sharedText.contains(sharedSubject, ignoreCase = true) ->
-          "$sharedSubject - $sharedText"
-        sharedText.isNotEmpty() -> sharedText
-        else -> sharedSubject
+    if (intent.action == Intent.ACTION_SEND) {
+      val mimeType = intent.type.orEmpty()
+      if (mimeType.startsWith("text/") || mimeType.equals("application/json", ignoreCase = true)) {
+        val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        val combined = when {
+          sharedSubject.isNotEmpty() && sharedText.isNotEmpty() && !sharedText.contains(sharedSubject, ignoreCase = true) ->
+            "$sharedSubject - $sharedText"
+          sharedText.isNotEmpty() -> sharedText
+          else -> sharedSubject
+        }
+        if (combined.isNotBlank()) {
+          viewModel.receiveSharedText(combined)
+        } else {
+          val streamUri = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+          } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+          }
+          if (streamUri != null) {
+            runCatching {
+              contentResolver.openInputStream(streamUri)?.use { stream ->
+                com.example.domain.CartImportParser.readStreamBounded(stream, 512 * 1024)
+              }.orEmpty()
+            }.getOrNull()?.takeIf { it.isNotBlank() }?.let { content ->
+              viewModel.receiveSharedCartContent(content)
+            }
+          }
+        }
+        intent.removeExtra(Intent.EXTRA_SUBJECT)
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        intent.removeExtra(Intent.EXTRA_STREAM)
+        intent.action = Intent.ACTION_MAIN
+        return
       }
-      if (combined.isNotBlank()) {
-        viewModel.receiveSharedText(combined)
-      }
-      intent.removeExtra(Intent.EXTRA_SUBJECT)
-      intent.removeExtra(Intent.EXTRA_TEXT)
-      intent.action = Intent.ACTION_MAIN
-      return
     }
     if (intent.getBooleanExtra(CoolOffWidgetProvider.EXTRA_OPEN_ADD, false)) {
       viewModel.requestOpenAddFromWidget()

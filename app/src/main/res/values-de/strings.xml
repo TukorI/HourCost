@@ -15,7 +15,7 @@
     <!-- Navigation & common -->
     <string name="nav_vault">Eisfach</string>
     <string name="nav_archive">Bilanz</string>
-    <string name="nav_settings">Rechner</string>
+    <string name="nav_settings">Einstellungen</string>
     <string name="fab_chill">Kaltstellen</string>
     <string name="cd_chill_impulse">Impuls kaltstellen</string>
     <string name="action_undo">Doch zurück</string>
@@ -25,6 +25,7 @@
     <string name="badge_supporter">SUPPORTER</string>
     <string name="badge_extra">EXTRA</string>
     <string name="badge_sub_year">ABO/JAHR</string>
+    <string name="unit_per_month">/Mt.</string>
 
     <!-- Vault screen & Hero -->
     <string name="cd_show_amounts">Beträge anzeigen</string>
@@ -41,9 +42,12 @@
     <string name="section_cooling">Im Eisfach (%1$d)</string>
 
     <!-- Setup wage banner -->
-    <string name="setup_wage_title">Was ist deine Stunde wirklich wert?</string>
-    <string name="setup_wage_body">Aktuell %1$s/Std. Zieh Miete &amp; Pendelzeit ab – dann tut jedes „Schnäppchen“ ehrlich weh.</string>
-    <string name="setup_wage_cta">Einstellen</string>
+    <string name="setup_wage_title">Kurz einrichten (30 Sek.) – für ehrliche Zahlen</string>
+    <string name="setup_wage_body">Aktuell rechnen wir mit %1$s/Std. Trag kurz Einkommen oder Monatsbudget ein (Job, Teilzeit, Studium oder Bürgergeld).</string>
+    <string name="setup_step_1">1. Einkommen / Budget</string>
+    <string name="setup_step_2">2. Fixkosten</string>
+    <string name="setup_step_3">3. Std. (oder 0 Std.)</string>
+    <string name="setup_wage_cta">Jetzt einrichten</string>
     <string name="cd_dismiss_hint">Hinweis schließen</string>
 
     <!-- Cards -->
@@ -58,6 +62,8 @@
     <!-- Empty Vault Hero -->
     <string name="empty_eyebrow">REALITÄTS-CHECK</string>
     <string name="empty_example_sub">bei %1$s/Std. – für ein „Brauch ich sofort!“-Teil</string>
+    <string name="empty_example_sub_budget">%1$s – für ein „Brauch ich sofort!“-Teil</string>
+    <string name="empty_example_sub_tight">knappes Budget (0 %1$s Puffer) – strenge Warnung aktiv</string>
     <string name="empty_title">Dein Eisfach ist leer (verdächtig vernünftig)</string>
     <string name="empty_body">Stell Spontankäufe erst mal kalt, statt blind auf „Jetzt kaufen“ zu hämmern. Nach 72 Stunden wirkt fast jedes „Must-have“ erstaunlich verzichtbar.</string>
     <string name="empty_step_1">1. Kaltstellen</string>
@@ -95,6 +101,39 @@
     <string name="add_note_label">Notiz an dein vernünftigeres Zukunfts-Ich (optional)</string>
     <string name="add_note_placeholder">z. B. Löst das ein echtes Problem oder nur Langeweile?</string>
     <string name="add_confirm_cta">Für %1$s kaltstellen</string>
+    <string name="add_missing_price_hint">Im geteilten Link war kein Preis – Amazon &amp; die meisten Shops senden nur Titel + Link (HourCost bleibt 100 % offline). Kurz eintippen!</string>
+    <string name="add_shortened_title_hint">Tab-Ballast automatisch gekürzt – jederzeit anpassbar.</string>
+    <string name="add_detected_roast_label">ERKANNT · %1$s</string>
+    <string name="add_budget_impact_line">%1$s</string>
+    <string name="add_import_cart_cta">Warenkorb importieren (CSV / JSON / Text)</string>
+
+    <!-- Cart Import Sheet -->
+    <string name="cart_title">Warenkorb importieren</string>
+    <string name="cart_subtitle">Shop-Export laden oder Liste einfügen – 100 % offline.</string>
+    <string name="cart_tab_file">Datei wählen</string>
+    <string name="cart_tab_paste">Text einfügen</string>
+    <string name="cart_pick_file_cta">CSV-, JSON- oder TXT-Datei wählen</string>
+    <string name="cart_pick_file_hint">Klappt mit CSV/TSV-Exporten (z. B. Wunschlisten, PC-Shops, Shopify-JSON) und kopierten Warenkörben.</string>
+    <string name="cart_paste_label">Warenkorb-Text, CSV oder JSON einfügen</string>
+    <string name="cart_paste_placeholder">z. B.\n2x Sony Kopfhörer - 279,00 €\nUSB-C Kabel 14,99 €</string>
+    <string name="cart_paste_clipboard_cta">Aus Zwischenablage</string>
+    <string name="cart_summary_header">%1$d Artikel · %2$s = %3$s</string>
+    <string name="cart_summary_budget">%1$d Artikel · %2$s (%3$s)</string>
+    <string name="cart_format_badge">Erkannt: %1$s</string>
+    <string name="cart_select_all">Alle</string>
+    <string name="cart_select_none">Keine</string>
+    <string name="cart_qty_badge">%1$d×</string>
+    <string name="cart_missing_price">Kein Preis erkannt</string>
+    <string name="cart_empty_parsed">Noch keine Artikel erkannt. Probier einen CSV/JSON-Export oder eine Zeile pro Produkt mit Preis.</string>
+    <string name="cart_confirm_cta">%1$d Artikel kaltstellen (%2$s)</string>
+    <string name="cart_confirm_single_cta">1 Artikel kaltstellen (%1$s)</string>
+    <string name="cart_roast_big">Dieser Warenkorb plant einen Überfall auf deine Lebenszeit. Erst einfrieren!</string>
+    <string name="cart_roast_multi">Gleich mehrere Teile auf einmal – verdächtig viel „Gratis-Versand“-Energie.</string>
+    <string name="cart_file_read_error">Warenkorb-Datei konnte nicht gelesen werden</string>
+    <string name="cart_clipboard_empty">Zwischenablage ist leer</string>
+    <string name="settings_import_cart_cta">Warenkorb importieren (CSV, JSON, Text)</string>
+    <string name="toast_cart_imported">%1$d Warenkorb-Artikel für %2$s kaltgestellt</string>
+    <string name="toast_cart_imported_single">1 Warenkorb-Artikel für %1$s kaltgestellt</string>
 
     <!-- Item Detail Sheet -->
     <string name="cd_edit_item">Eintrag bearbeiten</string>
@@ -154,21 +193,48 @@
     <string name="trophy_ad_immune">Werbe-Immun</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Rechner &amp; Eisfach</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_sec_income">Einkommen &amp; Budget</string>
+    <string name="settings_sec_app">Sprache &amp; App</string>
+    <string name="settings_sec_goal">Sparziel</string>
+    <string name="settings_sec_goal_empty">Keins gesetzt</string>
+    <string name="settings_sec_backup">Backup &amp; Export</string>
+    <string name="settings_sec_backup_sub">100 % offline · JSON &amp; CSV</string>
+    <string name="settings_sec_supporter">Kaffee &amp; Supporter</string>
+    <string name="settings_mode_quick">Schnell</string>
+    <string name="settings_mode_work">Job</string>
+    <string name="settings_mode_budget">Budget</string>
+    <string name="settings_language_heading">Sprache</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_lang_de">Deutsch</string>
+    <string name="settings_lang_en">English</string>
     <string name="settings_wage_free_title">Frei verfügbarer Stundenlohn (brutal ehrlich)</string>
     <string name="settings_wage_direct_title">Dein Lebenszeit-Umrechnungskurs</string>
     <string name="settings_wage_example">100 %1$s kosten dich aktuell %2$s deiner endlichen Lebenszeit.</string>
     <string name="settings_direct_wage_label">Direkter Satz / Std. (%1$s)</string>
     <string name="settings_set_cta">Setzen</string>
-    <string name="settings_honest_title">Der brutal ehrliche Stundenlohn</string>
-    <string name="settings_honest_body">Zieht Miete, Strom &amp; Verträge ab und zählt deine Pendelzeit zur Arbeit. Danach wirkt jedes „-30 %-Schnäppchen“ plötzlich viel weniger magisch.</string>
-    <string name="settings_net_label">Monatsnetto</string>
+    <string name="settings_honest_title">Ehrlicher Satz oder Monatsbudget</string>
+    <string name="settings_honest_body">Wähle einfach eine Vorlage – klappt für Vollzeit, Teilzeit (z. B. 10 Std./Wo.), Studium/BAföG oder Bürgergeld ohne Stundenlohn.</string>
+    <string name="settings_preset_fulltime">Vollzeit</string>
+    <string name="settings_preset_parttime">Teilzeit (10 Std.)</string>
+    <string name="settings_preset_student">Studium / BAföG</string>
+    <string name="settings_preset_budget">Bürgergeld / Budget</string>
+    <string name="settings_guide_budget">Budget-Modus (0 Std./Wo.): Preise werden als % vom freien Monatsbudget und in Budget-Tagen gezeigt – ganz ohne Stundenlohn.</string>
+    <string name="settings_guide_work">Tipp: Trag dein Monatseinkommen, Miete/Verträge als Fixkosten und deine echten Wochenstunden ein (auch 5–10 Std. gehen!).</string>
+    <string name="settings_net_label">Einkommen/Mt.</string>
+    <string name="settings_net_budget_label">Geld / Budget/Mt.</string>
     <string name="settings_fixed_label">Fixkosten/Mt.</string>
-    <string name="settings_weekly_hours_label">Std./Wo.</string>
-    <string name="settings_commute_label">Pendeln Min/T</string>
+    <string name="settings_weekly_hours_label">Std./Wo. (0=Budget)</string>
+    <string name="settings_commute_label">Pendeln Min/Tag (optional)</string>
     <string name="settings_work_days_label">Tage/Wo.</string>
     <string name="settings_free_preview">Vorschau: %1$s/Std. frei → 120 %2$s = %3$s</string>
+    <string name="settings_budget_preview">Freies Monatsbudget: %1$s → 50 %2$s = %3$s</string>
+    <string name="settings_budget_tight_preview">Sehr knapp: Fixkosten ≥ Einkommen (0 %1$s Puffer). Wir nutzen eine strenge 1-%1$s/Std.-Skala, damit jeder Kauf ehrlich warnt.</string>
     <string name="settings_apply_honest_cta">Ehrlichen Satz übernehmen</string>
+    <string name="settings_apply_budget_cta">Monatsbudget-Modus übernehmen</string>
+    <string name="settings_budget_zero_summary">0 %1$s frei/Mt.</string>
+    <string name="settings_wage_budget_title">Monatsbudget-Modus (aktiv)</string>
+    <string name="settings_budget_example">Freies Budget: %1$s/Mt. · 50 %2$s = %3$s</string>
     <string name="settings_notif_title">Lokale Erinnerungen</string>
     <string name="settings_notif_body">Meldet sich, wenn etwas aufgetaut ist oder der 7-Tage-Beichtstuhl ruft.</string>
     <string name="settings_notif_missing_perm">Android-Berechtigung fehlt noch – Schalter antippen, um Erinnerungen freizugeben.</string>
@@ -218,6 +284,9 @@
     <string name="toast_wage_updated">Stundenlohn aktualisiert</string>
     <string name="toast_free_wage_invalid">Bitte Netto &gt; Fixkosten und Wochenstunden prüfen</string>
     <string name="toast_free_wage_saved">Freier Stundenlohn gespeichert: %1$s/Std.</string>
+    <string name="toast_budget_invalid">Bitte ein Monatseinkommen/Budget größer als 0 eingeben</string>
+    <string name="toast_budget_saved">Budget-Modus gespeichert (%1$s frei/Monat)</string>
+    <string name="toast_budget_tight_saved">Knappes Budget gespeichert (0 Puffer – strenge Warnung aktiv)</string>
     <string name="toast_goal_saved">Sparziel gespeichert</string>
     <string name="toast_goal_removed">Sparziel entfernt</string>
     <string name="toast_notif_enabled">Lokale Erinnerungen aktiviert</string>
@@ -236,7 +305,7 @@
     <string name="toast_import_with_dups">%1$d importiert (%2$d Duplikate übersprungen)</string>
     <string name="toast_import_success">%1$d Einträge aus Backup importiert</string>
     <string name="toast_invalid_wage">Bitte gültigen Stundenlohn ab 1 %1$s eingeben</string>
-    <string name="toast_invalid_net_hours">Bitte Monatsnetto und Wochenstunden (1–168) prüfen</string>
+    <string name="toast_invalid_net_hours">Bitte Einkommen und Wochenstunden (0–168) prüfen</string>
     <string name="toast_invalid_fixed">Bitte gültige Fixkosten eingeben</string>
     <string name="toast_invalid_commute">Bitte Pendelzeit zwischen 0 und 360 Min./Tag eingeben</string>
     <string name="toast_invalid_days">Bitte Arbeitstage pro Woche (1–7) eingeben</string>

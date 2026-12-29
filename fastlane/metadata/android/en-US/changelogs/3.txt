@@ -1,0 +1,7 @@
+HourCost v1.3.0 — New Icon, Budget Mode & Cart Import:
+• New bold app icon (hourglass + coin) with themed monochrome support
+• Compact Settings with in-app language picker (System, DE, EN)
+• Presets: full-time, part-time (10h), student & budget (0h/wk)
+• Tight budgets (fixed costs ≥ income) honestly supported
+• Offline cart import (CSV, TSV, JSON/Shopify & copy-paste)
+• Trimmed shop titles, witty remarks & Android 7–12 bug fixes

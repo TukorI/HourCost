@@ -13,6 +13,8 @@ import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
 import com.example.data.UserSettings
 import com.example.data.UserSettingsRepository
+import com.example.domain.CartImportItem
+import com.example.domain.CartImportParser
 import com.example.domain.CoolOffBackup
 import com.example.domain.CoolOffCalculators
 import com.example.domain.SatireCopy
@@ -180,6 +182,9 @@ class CoolOffViewModel(
   private val _pendingDraft = MutableStateFlow<SharedPurchaseDraft?>(null)
   val pendingDraft: StateFlow<SharedPurchaseDraft?> = _pendingDraft.asStateFlow()
 
+  private val _pendingCartImport = MutableStateFlow<String?>(null)
+  val pendingCartImport: StateFlow<String?> = _pendingCartImport.asStateFlow()
+
   private val _pendingOpenAdd = MutableStateFlow(false)
   val pendingOpenAdd: StateFlow<Boolean> = _pendingOpenAdd.asStateFlow()
 
@@ -243,14 +248,28 @@ class CoolOffViewModel(
   }
 
   fun receiveSharedText(rawText: String) {
+    if (CartImportParser.isLikelyCartShare(rawText)) {
+      _pendingCartImport.value = rawText
+      return
+    }
     val draft = CoolOffCalculators.parseSharedText(rawText)
     if (draft.title.isNotBlank() || draft.url.isNotBlank()) {
       _pendingDraft.value = draft
     }
   }
 
+  fun receiveSharedCartContent(rawContent: String) {
+    if (rawContent.isNotBlank()) {
+      _pendingCartImport.value = rawContent
+    }
+  }
+
   fun consumePendingDraft() {
     _pendingDraft.value = null
+  }
+
+  fun consumePendingCartImport() {
+    _pendingCartImport.value = null
   }
 
   fun requestOpenAddFromWidget() {
@@ -297,6 +316,54 @@ class CoolOffViewModel(
       CoolOffWidgetProvider.requestRefresh(appContext)
       val label = CoolOffCalculators.formatCooldownLabel(safeHours)
       _events.emit(VaultEvent.ShowMessage(SatireCopy.parkToast(label, insertedId)))
+    }
+  }
+
+  fun parkMultipleItems(
+    items: List<CartImportItem>,
+    cooldownHours: Int,
+    mood: ImpulseMood = ImpulseMood.ANGEBOT,
+  ) {
+    val validItems = items.filter { it.title.isNotBlank() && it.totalPriceCents > 0L }
+    if (validItems.isEmpty()) return
+    val now = System.currentTimeMillis()
+    val safeHours = cooldownHours.coerceIn(1, 720)
+    val entities = validItems.map { cartItem ->
+      val displayTitle = if (cartItem.quantity > 1) {
+        "${cartItem.quantity}× ${cartItem.title.trim()}"
+      } else {
+        cartItem.title.trim()
+      }
+      CoolOffItem(
+        title = displayTitle,
+        priceCents = cartItem.totalPriceCents,
+        category = cartItem.category.name,
+        mood = mood.name,
+        note = cartItem.humorComment.take(160),
+        sourceUrl = cartItem.url.trim(),
+        cooldownHours = safeHours,
+        createdAtMillis = now,
+        unlockAtMillis = now + safeHours * 3_600_000L,
+        status = ItemStatus.COOLING.name,
+        isSubscription = false,
+      )
+    }
+    viewModelScope.launch {
+      val insertedIds = repository.importItems(entities)
+      if (uiState.value.settings.notificationsEnabled) {
+        entities.zip(insertedIds).forEach { (entity, newId) ->
+          CoolOffReminderScheduler.scheduleUnlockReminder(appContext, newId, entity.unlockAtMillis)
+        }
+      }
+      nowFlow.value = System.currentTimeMillis()
+      CoolOffWidgetProvider.requestRefresh(appContext)
+      val label = CoolOffCalculators.formatCooldownLabel(safeHours)
+      val message = if (entities.size == 1) {
+        appContext.getString(R.string.toast_cart_imported_single, label)
+      } else {
+        appContext.getString(R.string.toast_cart_imported, entities.size, label)
+      }
+      _events.emit(VaultEvent.ShowMessage(message))
     }
   }
 
@@ -518,6 +585,42 @@ class CoolOffViewModel(
       _events.emit(
         VaultEvent.ShowMessage(appContext.getString(R.string.toast_free_wage_saved, formatted)),
       )
+    }
+  }
+
+  fun saveBudgetProfile(
+    monthlyNetCents: Long,
+    monthlyFixedCostsCents: Long,
+  ) {
+    if (monthlyNetCents <= 0L) {
+      viewModelScope.launch {
+        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_budget_invalid)))
+      }
+      return
+    }
+    val safeFixed = monthlyFixedCostsCents.coerceAtLeast(0L)
+    val freeBudget = (monthlyNetCents - safeFixed).coerceAtLeast(0L)
+    val isTightBudget = monthlyNetCents <= safeFixed
+    val equivalentHourly = CoolOffCalculators.computeBudgetEquivalentHourlyCents(
+      monthlyNetCents = monthlyNetCents,
+      monthlyFixedCostsCents = safeFixed,
+    ) ?: 100L // Tight/deficit budget floor: 1 €/h equivalent so every purchase clearly shows high cost
+    viewModelScope.launch {
+      settingsRepository.updateBudgetProfile(
+        monthlyNetCents = monthlyNetCents,
+        monthlyFixedCostsCents = safeFixed,
+        equivalentHourlyCents = equivalentHourly,
+      )
+      val message = if (isTightBudget) {
+        appContext.getString(R.string.toast_budget_tight_saved)
+      } else {
+        val formattedBudget = CoolOffCalculators.formatMoneyWholeIfClean(
+          freeBudget,
+          uiState.value.settings.currencySymbol,
+        )
+        appContext.getString(R.string.toast_budget_saved, formattedBudget)
+      }
+      _events.emit(VaultEvent.ShowMessage(message))
     }
   }
 

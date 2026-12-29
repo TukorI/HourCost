@@ -34,7 +34,11 @@ data class UserSettings(
   val notificationsEnabled: Boolean = true,
   val isSupporter: Boolean = false,
   val themeStyle: SupporterThemeStyle = SupporterThemeStyle.GRAPHITE,
-)
+  val budgetMode: Boolean = false,
+) {
+  val freeMonthlyBudgetCents: Long
+    get() = (monthlyNetCents - monthlyFixedCostsCents).coerceAtLeast(0L)
+}
 
 class UserSettingsRepository(context: Context) {
   private val appContext: Context = context.applicationContext
@@ -56,6 +60,7 @@ class UserSettingsRepository(context: Context) {
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val IS_SUPPORTER = booleanPreferencesKey("is_supporter")
     val THEME_STYLE = stringPreferencesKey("theme_style")
+    val BUDGET_MODE = booleanPreferencesKey("budget_mode")
   }
 
   val settingsFlow: Flow<UserSettings> =
@@ -72,7 +77,7 @@ class UserSettingsRepository(context: Context) {
         useFreeIncomeMode = prefs[Keys.USE_FREE_INCOME_MODE] ?: false,
         monthlyNetCents = (prefs[Keys.MONTHLY_NET_CENTS] ?: 0L).coerceAtLeast(0L),
         monthlyFixedCostsCents = (prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] ?: 0L).coerceAtLeast(0L),
-        weeklyWorkHours = ((prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] ?: 400) / 10.0).coerceAtLeast(1.0),
+        weeklyWorkHours = ((prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] ?: 400) / 10.0).coerceIn(0.0, 168.0),
         dailyCommuteMinutes = (prefs[Keys.DAILY_COMMUTE_MINUTES] ?: 0).coerceIn(0, 360),
         workDaysPerWeek = (prefs[Keys.WORK_DAYS_PER_WEEK] ?: 5).coerceIn(1, 7),
         defaultCooldownHours = prefs[Keys.DEFAULT_COOLDOWN_HOURS] ?: 72,
@@ -84,6 +89,7 @@ class UserSettingsRepository(context: Context) {
         notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
         isSupporter = isSupporter,
         themeStyle = effectiveStyle,
+        budgetMode = prefs[Keys.BUDGET_MODE] ?: false,
       )
     }
 
@@ -91,6 +97,7 @@ class UserSettingsRepository(context: Context) {
     appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.HOURLY_WAGE_CENTS] = cents.coerceAtLeast(100L)
       prefs[Keys.USE_FREE_INCOME_MODE] = false
+      prefs[Keys.BUDGET_MODE] = false
       prefs[Keys.SETUP_BANNER_DISMISSED] = true
     }
   }
@@ -105,12 +112,30 @@ class UserSettingsRepository(context: Context) {
   ) {
     appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.USE_FREE_INCOME_MODE] = true
+      prefs[Keys.BUDGET_MODE] = false
       prefs[Keys.MONTHLY_NET_CENTS] = monthlyNetCents.coerceAtLeast(0L)
       prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] = monthlyFixedCostsCents.coerceAtLeast(0L)
       prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (weeklyWorkHours * 10.0).roundToInt().coerceIn(10, 1680)
       prefs[Keys.DAILY_COMMUTE_MINUTES] = dailyCommuteMinutes.coerceIn(0, 360)
       prefs[Keys.WORK_DAYS_PER_WEEK] = workDaysPerWeek.coerceIn(1, 7)
       prefs[Keys.HOURLY_WAGE_CENTS] = computedHourlyCents.coerceAtLeast(100L)
+      prefs[Keys.SETUP_BANNER_DISMISSED] = true
+    }
+  }
+
+  suspend fun updateBudgetProfile(
+    monthlyNetCents: Long,
+    monthlyFixedCostsCents: Long,
+    equivalentHourlyCents: Long,
+  ) {
+    appContext.coolOffDataStore.edit { prefs ->
+      prefs[Keys.USE_FREE_INCOME_MODE] = true
+      prefs[Keys.BUDGET_MODE] = true
+      prefs[Keys.MONTHLY_NET_CENTS] = monthlyNetCents.coerceAtLeast(0L)
+      prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] = monthlyFixedCostsCents.coerceAtLeast(0L)
+      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = 0
+      prefs[Keys.DAILY_COMMUTE_MINUTES] = 0
+      prefs[Keys.HOURLY_WAGE_CENTS] = equivalentHourlyCents.coerceAtLeast(100L)
       prefs[Keys.SETUP_BANNER_DISMISSED] = true
     }
   }
@@ -158,7 +183,7 @@ class UserSettingsRepository(context: Context) {
       prefs[Keys.USE_FREE_INCOME_MODE] = settings.useFreeIncomeMode
       prefs[Keys.MONTHLY_NET_CENTS] = settings.monthlyNetCents.coerceAtLeast(0L)
       prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] = settings.monthlyFixedCostsCents.coerceAtLeast(0L)
-      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (settings.weeklyWorkHours * 10.0).roundToInt().coerceIn(10, 1680)
+      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (settings.weeklyWorkHours * 10.0).roundToInt().coerceIn(0, 1680)
       prefs[Keys.DAILY_COMMUTE_MINUTES] = settings.dailyCommuteMinutes.coerceIn(0, 360)
       prefs[Keys.WORK_DAYS_PER_WEEK] = settings.workDaysPerWeek.coerceIn(1, 7)
       prefs[Keys.DEFAULT_COOLDOWN_HOURS] = settings.defaultCooldownHours.coerceIn(1, 720)
@@ -169,6 +194,7 @@ class UserSettingsRepository(context: Context) {
       prefs[Keys.NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
       prefs[Keys.IS_SUPPORTER] = settings.isSupporter
       prefs[Keys.THEME_STYLE] = settings.themeStyle.name
+      prefs[Keys.BUDGET_MODE] = settings.budgetMode
       prefs[Keys.SETUP_BANNER_DISMISSED] = true
     }
   }
