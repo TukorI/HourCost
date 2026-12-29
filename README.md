@@ -108,17 +108,17 @@ RepoType: git
 Repo: https://github.com/Tukorl/HourCost.git
 
 Builds:
-  - versionName: 1.0.0
-    versionCode: 1
-    commit: v1.0.0
+  - versionName: 1.2.0
+    versionCode: 2
+    commit: v1.2.0
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.0
-CurrentVersionCode: 1
+CurrentVersion: 1.2.0
+CurrentVersionCode: 2
 ```
 
 ---

@@ -1,0 +1,7 @@
+HourCost v1.2.0 — IzzyOnDroid & F-Droid Ready:
+• Final package ID: app.hourcost
+• Refined layouts for compact screens (cards, stats, trophies, wage calculator)
+• Full incognito masking in empty states and setup banner
+• Dark cold-launch window background to avoid white flash in dark mode
+• Localized quotes, widget default value, and notification channels
+• New bilingual store screenshots (DE/EN) and automated release APK workflow

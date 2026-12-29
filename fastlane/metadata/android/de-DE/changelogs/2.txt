@@ -1,0 +1,7 @@
+HourCost v1.2.0 — Bereit für IzzyOnDroid & F-Droid:
+• Finale App-ID: app.hourcost
+• Verbesserte Layouts auf kompakten Displays (Karten, Bilanz, Trophäen, Rechner)
+• Vollständiger Inkognito-Schutz auch im Leerzustand und Einrichtungsbanner
+• Dunkler Startbildschirm ohne helles Aufblitzen im Dark Mode
+• Lokalisierte Anführungszeichen, Widget-Startwert & Benachrichtigungskanäle
+• Neue zweisprachige Store-Screenshots (DE/EN) & automatischer Release-Build
