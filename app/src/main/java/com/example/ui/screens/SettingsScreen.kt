@@ -54,11 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.R
 import com.example.domain.CoolOffCalculators
 import com.example.domain.SupporterThemeStyle
 import com.example.notifications.CoolOffReminderScheduler
@@ -67,7 +69,7 @@ import com.example.ui.components.SupporterSettingsCard
 import com.example.ui.theme.MonoMediumStyle
 import java.util.Locale
 
-private val defaultCooldownChoices = listOf(24, 48, 72, 168)
+private val defaultCooldownChoices = listOf(24, 48, 72, 168, 336, 720)
 private val currencyChoices = listOf("€", "CHF", "$")
 
 @Composable
@@ -99,27 +101,27 @@ fun SettingsScreen(
 
   var wageText by rememberSaveable(settings.hourlyWageCents) {
     mutableStateOf(
-      String.format(Locale.GERMANY, "%.2f", settings.hourlyWageCents / 100.0),
+      String.format(Locale.getDefault(), "%.2f", settings.hourlyWageCents / 100.0),
     )
   }
   var monthlyNetText by rememberSaveable(settings.monthlyNetCents) {
     mutableStateOf(
       if (settings.monthlyNetCents <= 0L) ""
       else if (settings.monthlyNetCents % 100L == 0L) (settings.monthlyNetCents / 100L).toString()
-      else String.format(Locale.GERMANY, "%.2f", settings.monthlyNetCents / 100.0),
+      else String.format(Locale.getDefault(), "%.2f", settings.monthlyNetCents / 100.0),
     )
   }
   var fixedCostsText by rememberSaveable(settings.monthlyFixedCostsCents) {
     mutableStateOf(
       if (settings.monthlyFixedCostsCents <= 0L) ""
       else if (settings.monthlyFixedCostsCents % 100L == 0L) (settings.monthlyFixedCostsCents / 100L).toString()
-      else String.format(Locale.GERMANY, "%.2f", settings.monthlyFixedCostsCents / 100.0),
+      else String.format(Locale.getDefault(), "%.2f", settings.monthlyFixedCostsCents / 100.0),
     )
   }
   var weeklyHoursText by rememberSaveable(settings.weeklyWorkHours) {
     mutableStateOf(
       if (settings.weeklyWorkHours % 1.0 == 0.0) settings.weeklyWorkHours.toInt().toString()
-      else settings.weeklyWorkHours.toString().replace('.', ','),
+      else String.format(Locale.getDefault(), "%.1f", settings.weeklyWorkHours),
     )
   }
   var commuteMinutesText by rememberSaveable(settings.dailyCommuteMinutes) {
@@ -133,7 +135,7 @@ fun SettingsScreen(
     mutableStateOf(
       if (settings.savingsGoalCents <= 0L) ""
       else if (settings.savingsGoalCents % 100L == 0L) (settings.savingsGoalCents / 100L).toString()
-      else String.format(Locale.GERMANY, "%.2f", settings.savingsGoalCents / 100.0),
+      else String.format(Locale.getDefault(), "%.2f", settings.savingsGoalCents / 100.0),
     )
   }
 
@@ -186,7 +188,7 @@ fun SettingsScreen(
       onSetNotificationsEnabled(true)
     } else {
       onSetNotificationsEnabled(false)
-      onShowToast("Benachrichtigungs-Berechtigung wurde abgelehnt")
+      onShowToast(context.getString(R.string.toast_notif_denied))
     }
   }
 
@@ -196,12 +198,12 @@ fun SettingsScreen(
     if (uri != null) {
       runCatching {
         val stream = context.contentResolver.openOutputStream(uri)
-          ?: error("Zieldatei konnte nicht geöffnet werden")
+          ?: error("Failed to open output stream")
         stream.use { it.write(buildExportCsv().toByteArray(Charsets.UTF_8)) }
       }.onSuccess {
-        onShowToast("CSV-Export gespeichert")
+        onShowToast(context.getString(R.string.toast_csv_saved))
       }.onFailure {
-        onShowToast("CSV-Export fehlgeschlagen")
+        onShowToast(context.getString(R.string.toast_csv_failed))
       }
     }
   }
@@ -212,12 +214,12 @@ fun SettingsScreen(
     if (uri != null) {
       runCatching {
         val stream = context.contentResolver.openOutputStream(uri)
-          ?: error("Zieldatei konnte nicht geöffnet werden")
+          ?: error("Failed to open output stream")
         stream.use { it.write(buildExportJson().toByteArray(Charsets.UTF_8)) }
       }.onSuccess {
-        onShowToast("JSON-Backup gespeichert")
+        onShowToast(context.getString(R.string.toast_json_saved))
       }.onFailure {
-        onShowToast("JSON-Export fehlgeschlagen")
+        onShowToast(context.getString(R.string.toast_json_failed))
       }
     }
   }
@@ -229,11 +231,11 @@ fun SettingsScreen(
       runCatching {
         context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
           it.readText()
-        } ?: error("Leere Datei")
+        } ?: error("Empty file")
       }.onSuccess { content ->
         onImportBackupJson(content)
       }.onFailure {
-        onShowToast("Import fehlgeschlagen")
+        onShowToast(context.getString(R.string.toast_import_failed))
       }
     }
   }
@@ -246,7 +248,7 @@ fun SettingsScreen(
   ) {
     item(key = "settings_header") {
       Text(
-        text = "Rechner & Eisfach",
+        text = stringResource(R.string.settings_title),
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
@@ -274,17 +276,19 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = if (settings.useFreeIncomeMode) {
-                "Frei verfügbarer Stundenlohn (brutal ehrlich)"
-              } else {
-                "Dein Lebenszeit-Umrechnungskurs"
-              },
+              text = stringResource(
+                if (settings.useFreeIncomeMode) R.string.settings_wage_free_title else R.string.settings_wage_direct_title,
+              ),
               style = MaterialTheme.typography.titleMedium,
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "100 ${settings.currencySymbol} kosten dich aktuell ${CoolOffCalculators.formatWorkTime(10_000L, settings.hourlyWageCents)} deiner endlichen Lebenszeit.",
+            text = stringResource(
+              R.string.settings_wage_example,
+              settings.currencySymbol,
+              CoolOffCalculators.formatWorkTime(10_000L, settings.hourlyWageCents),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
           )
@@ -298,7 +302,7 @@ fun SettingsScreen(
             OutlinedTextField(
               value = wageText,
               onValueChange = { wageText = it },
-              label = { Text("Direkter Satz / Std. (${settings.currencySymbol})") },
+              label = { Text(stringResource(R.string.settings_direct_wage_label, settings.currencySymbol)) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               modifier = Modifier
@@ -311,7 +315,7 @@ fun SettingsScreen(
                 if (cents != null && cents >= 100L) {
                   onSaveHourlyWage(cents)
                 } else {
-                  onShowToast("Bitte gültigen Stundenlohn ab 1 ${settings.currencySymbol} eingeben")
+                  onShowToast(context.getString(R.string.toast_invalid_wage, settings.currencySymbol))
                 }
               },
               shape = RoundedCornerShape(14.dp),
@@ -319,7 +323,7 @@ fun SettingsScreen(
                 .heightIn(min = 52.dp)
                 .testTag("settings_save_wage_button"),
             ) {
-              Text("Setzen")
+              Text(stringResource(R.string.settings_set_cta))
             }
           }
 
@@ -331,13 +335,13 @@ fun SettingsScreen(
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
               Text(
-                text = "Der brutal ehrliche Stundenlohn",
+                text = stringResource(R.string.settings_honest_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Spacer(modifier = Modifier.height(2.dp))
               Text(
-                text = "Zieht Miete, Strom & Verträge ab und zählt deine Pendelzeit zur Arbeit. Danach wirkt jedes „-30 %-Schnäppchen“ plötzlich viel weniger magisch.",
+                text = stringResource(R.string.settings_honest_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -346,7 +350,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = monthlyNetText,
                   onValueChange = { monthlyNetText = it },
-                  label = { Text("Monatsnetto") },
+                  label = { Text(stringResource(R.string.settings_net_label)) },
                   placeholder = { Text("2500") },
                   singleLine = true,
                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -357,7 +361,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = fixedCostsText,
                   onValueChange = { fixedCostsText = it },
-                  label = { Text("Fixkosten/Mt.") },
+                  label = { Text(stringResource(R.string.settings_fixed_label)) },
                   placeholder = { Text("1350") },
                   singleLine = true,
                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -371,33 +375,39 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = weeklyHoursText,
                   onValueChange = { weeklyHoursText = it },
-                  label = { Text("Std./Wo.") },
+                  label = { Text(stringResource(R.string.settings_weekly_hours_label), maxLines = 1) },
                   singleLine = true,
                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                   modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
-                  value = commuteMinutesText,
-                  onValueChange = { commuteMinutesText = it },
-                  label = { Text("Pendeln Min/T") },
+                  value = workDaysText,
+                  onValueChange = { workDaysText = it },
+                  label = { Text(stringResource(R.string.settings_work_days_label), maxLines = 1) },
                   singleLine = true,
                   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                   modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
-                  value = workDaysText,
-                  onValueChange = { workDaysText = it },
-                  label = { Text("Tage/Wo.") },
-                  singleLine = true,
-                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                  modifier = Modifier.weight(0.85f),
-                )
               }
+              Spacer(modifier = Modifier.height(8.dp))
+              OutlinedTextField(
+                value = commuteMinutesText,
+                onValueChange = { commuteMinutesText = it },
+                label = { Text(stringResource(R.string.settings_commute_label), maxLines = 1) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+              )
 
               previewFreeWage?.let { previewCents ->
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                  text = "Vorschau: ${CoolOffCalculators.formatMoneyWholeIfClean(previewCents, settings.currencySymbol)}/Std. frei → 120 ${settings.currencySymbol} = ${CoolOffCalculators.formatWorkTime(12_000L, previewCents)}",
+                  text = stringResource(
+                    R.string.settings_free_preview,
+                    CoolOffCalculators.formatMoneyWholeIfClean(previewCents, settings.currencySymbol),
+                    settings.currencySymbol,
+                    CoolOffCalculators.formatWorkTime(12_000L, previewCents),
+                  ),
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.primary,
                 )
@@ -409,14 +419,14 @@ fun SettingsScreen(
                   val net = CoolOffCalculators.parsePriceToCents(monthlyNetText)
                   val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull()
                   if (net == null || net <= 0L || wk == null || wk <= 0.0 || wk > 168.0) {
-                    onShowToast("Bitte Monatsnetto und Wochenstunden (1–168) prüfen")
+                    onShowToast(context.getString(R.string.toast_invalid_net_hours))
                     return@FilledTonalButton
                   }
                   val fixed = if (fixedCostsText.isBlank()) {
                     0L
                   } else {
                     CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: run {
-                      onShowToast("Bitte gültige Fixkosten eingeben")
+                      onShowToast(context.getString(R.string.toast_invalid_fixed))
                       return@FilledTonalButton
                     }
                   }
@@ -424,7 +434,7 @@ fun SettingsScreen(
                     0
                   } else {
                     commuteMinutesText.trim().toIntOrNull()?.takeIf { it in 0..360 } ?: run {
-                      onShowToast("Bitte Pendelzeit zwischen 0 und 360 Min./Tag eingeben")
+                      onShowToast(context.getString(R.string.toast_invalid_commute))
                       return@FilledTonalButton
                     }
                   }
@@ -432,7 +442,7 @@ fun SettingsScreen(
                     5
                   } else {
                     workDaysText.trim().toIntOrNull()?.takeIf { it in 1..7 } ?: run {
-                      onShowToast("Bitte Arbeitstage pro Woche (1–7) eingeben")
+                      onShowToast(context.getString(R.string.toast_invalid_days))
                       return@FilledTonalButton
                     }
                   }
@@ -444,7 +454,7 @@ fun SettingsScreen(
                   .heightIn(min = 48.dp)
                   .testTag("save_free_income_button"),
               ) {
-                Text("Ehrlichen Satz übernehmen")
+                Text(stringResource(R.string.settings_apply_honest_cta))
               }
             }
           }
@@ -488,15 +498,17 @@ fun SettingsScreen(
             val notificationsEffectivelyOn = settings.notificationsEnabled && hasNotificationPermission
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Lokale Erinnerungen",
+                text = stringResource(R.string.settings_notif_title),
                 style = MaterialTheme.typography.titleSmall,
               )
               Text(
-                text = if (settings.notificationsEnabled && !hasNotificationPermission) {
-                  "Android-Berechtigung fehlt noch – Schalter antippen, um Erinnerungen freizugeben."
-                } else {
-                  "Meldet sich, wenn etwas aufgetaut ist oder der 7-Tage-Beichtstuhl ruft."
-                },
+                text = stringResource(
+                  if (settings.notificationsEnabled && !hasNotificationPermission) {
+                    R.string.settings_notif_missing_perm
+                  } else {
+                    R.string.settings_notif_body
+                  },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (settings.notificationsEnabled && !hasNotificationPermission) {
                   MaterialTheme.colorScheme.secondary
@@ -536,11 +548,11 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Inkognito-Modus",
+                text = stringResource(R.string.settings_incognito_title),
                 style = MaterialTheme.typography.titleSmall,
               )
               Text(
-                text = "Versteckt Beträge vor neugierigen Blicken in Bahn, Büro & Widget.",
+                text = stringResource(R.string.settings_incognito_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -554,7 +566,7 @@ fun SettingsScreen(
 
           Spacer(modifier = Modifier.height(14.dp))
           Text(
-            text = "Standard-Abkühlzeit",
+            text = stringResource(R.string.settings_default_cooldown),
             style = MaterialTheme.typography.titleSmall,
           )
           Spacer(modifier = Modifier.height(8.dp))
@@ -574,7 +586,7 @@ fun SettingsScreen(
 
           Spacer(modifier = Modifier.height(12.dp))
           Text(
-            text = "Währung",
+            text = stringResource(R.string.settings_currency),
             style = MaterialTheme.typography.titleSmall,
           )
           Spacer(modifier = Modifier.height(8.dp))
@@ -610,13 +622,13 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "Wofür statt Krempel? (Sparziel)",
+              text = stringResource(R.string.settings_goal_title),
               style = MaterialTheme.typography.titleMedium,
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "Jeder abgewehrte Impulskauf füllt sichtbar dein echtes Ziel – statt noch mehr Regalfüller.",
+            text = stringResource(R.string.settings_goal_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -624,8 +636,8 @@ fun SettingsScreen(
           OutlinedTextField(
             value = goalName,
             onValueChange = { goalName = it },
-            label = { Text("Dein echtes Ziel") },
-            placeholder = { Text("z. B. Urlaub, Notgroschen, Freiheit") },
+            label = { Text(stringResource(R.string.settings_goal_name_label)) },
+            placeholder = { Text(stringResource(R.string.settings_goal_name_placeholder)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
@@ -633,7 +645,7 @@ fun SettingsScreen(
           OutlinedTextField(
             value = goalTargetText,
             onValueChange = { goalTargetText = it },
-            label = { Text("Zielbetrag (${settings.currencySymbol})") },
+            label = { Text(stringResource(R.string.settings_goal_target_label, settings.currencySymbol)) },
             placeholder = { Text("800") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -649,11 +661,11 @@ fun SettingsScreen(
                 CoolOffCalculators.parsePriceToCents(goalTargetText)
               }
               if (parsedCents == null) {
-                onShowToast("Bitte einen gültigen Zielbetrag eingeben")
+                onShowToast(context.getString(R.string.toast_invalid_goal_amount))
               } else if (trimmedName.isNotEmpty() && parsedCents <= 0L) {
-                onShowToast("Bitte einen Zielbetrag größer als 0 ${settings.currencySymbol} eingeben")
+                onShowToast(context.getString(R.string.toast_invalid_goal_positive, settings.currencySymbol))
               } else if (trimmedName.isEmpty() && parsedCents > 0L) {
-                onShowToast("Bitte auch einen Namen für dein Sparziel eingeben")
+                onShowToast(context.getString(R.string.toast_invalid_goal_name))
               } else {
                 onSaveGoal(trimmedName, parsedCents)
               }
@@ -664,7 +676,7 @@ fun SettingsScreen(
               .heightIn(min = 48.dp)
               .testTag("settings_save_goal_button"),
           ) {
-            Text("Sparziel speichern")
+            Text(stringResource(R.string.settings_goal_save_cta))
           }
         }
       }
@@ -688,13 +700,13 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "Deine Daten gehören dir",
+              text = stringResource(R.string.settings_data_title),
               style = MaterialTheme.typography.titleMedium,
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
           Text(
-            text = "100 % offline, kein Account, kein Tracking, kein Abo-Quatsch. Sichere oder exportiere dein Eisfach jederzeit als JSON oder CSV.",
+            text = stringResource(R.string.settings_data_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -717,7 +729,7 @@ fun SettingsScreen(
                 modifier = Modifier.size(17.dp),
               )
               Spacer(modifier = Modifier.width(6.dp))
-              Text("JSON-Backup", maxLines = 1)
+              Text(stringResource(R.string.settings_export_json), maxLines = 1)
             }
             OutlinedButton(
               onClick = { importJsonLauncher.launch(arrayOf("application/json", "text/plain")) },
@@ -733,7 +745,7 @@ fun SettingsScreen(
                 modifier = Modifier.size(17.dp),
               )
               Spacer(modifier = Modifier.width(6.dp))
-              Text("Import", maxLines = 1)
+              Text(stringResource(R.string.settings_import_json), maxLines = 1)
             }
           }
           Spacer(modifier = Modifier.height(8.dp))
@@ -751,7 +763,7 @@ fun SettingsScreen(
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Tabelle als CSV exportieren")
+            Text(stringResource(R.string.settings_export_csv))
           }
         }
       }

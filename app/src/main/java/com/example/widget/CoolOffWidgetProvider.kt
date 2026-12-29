@@ -68,10 +68,14 @@ class CoolOffWidgetProvider : AppWidgetProvider() {
         settings.discreetMode,
       )
       val statusLine = when {
-        readyCount > 0 && coolingCount > 0 -> "$readyCount aufgetaut · $coolingCount im Eisfach"
-        readyCount > 0 -> "$readyCount aufgetaut · Urteil fällen"
-        coolingCount > 0 -> "$coolingCount im Eisfach"
-        else -> "Eisfach leer · Verdächtig vernünftig"
+        readyCount > 0 && coolingCount > 0 ->
+          context.getString(R.string.widget_status_ready_and_cooling, readyCount, coolingCount)
+        readyCount > 0 ->
+          context.getString(R.string.widget_status_ready_only, readyCount)
+        coolingCount > 0 ->
+          context.getString(R.string.widget_status_cooling_only, coolingCount)
+        else ->
+          context.getString(R.string.widget_empty_status)
       }
 
       val openAppIntent = PendingIntent.getActivity(

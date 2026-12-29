@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreTime
@@ -38,6 +40,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,12 +52,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ImpulseCategory
 import com.example.data.ImpulseMood
@@ -64,6 +70,8 @@ import com.example.domain.CoolOffCalculators
 import com.example.domain.SatireCopy
 import com.example.ui.theme.MonoLargeStyle
 import java.util.Locale
+
+private const val MAX_EDIT_CENTS = 100_000_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +87,7 @@ fun ItemDetailSheet(
     mood: ImpulseMood,
     sourceUrl: String,
     note: String,
+    isSubscription: Boolean,
   ) -> Unit,
   onSkip: () -> Unit,
   onBuy: () -> Unit,
@@ -96,10 +105,18 @@ fun ItemDetailSheet(
     1f
   }
 
+  fun initialEditPriceString(): String {
+    val displayCents = if (item.isSubscription) item.monthlyPriceCents else item.priceCents
+    return String.format(Locale.getDefault(), "%.2f", displayCents / 100.0)
+  }
+
   var isEditing by rememberSaveable(item.id) { mutableStateOf(false) }
   var editTitle by rememberSaveable(item.id, item.title) { mutableStateOf(item.title) }
-  var editPrice by rememberSaveable(item.id, item.priceCents) {
-    mutableStateOf(String.format(Locale.GERMANY, "%.2f", item.priceCents / 100.0))
+  var editIsSubscription by rememberSaveable(item.id, item.isSubscription) {
+    mutableStateOf(item.isSubscription)
+  }
+  var editPrice by rememberSaveable(item.id, item.priceCents, item.isSubscription) {
+    mutableStateOf(initialEditPriceString())
   }
   var editCategory by rememberSaveable(item.id, item.category) { mutableStateOf(item.itemCategory) }
   var editMood by rememberSaveable(item.id, item.mood) { mutableStateOf(item.itemMood) }
@@ -109,7 +126,8 @@ fun ItemDetailSheet(
 
   fun resetEditFields() {
     editTitle = item.title
-    editPrice = String.format(Locale.GERMANY, "%.2f", item.priceCents / 100.0)
+    editIsSubscription = item.isSubscription
+    editPrice = initialEditPriceString()
     editCategory = item.itemCategory
     editMood = item.itemMood
     editUrl = item.sourceUrl
@@ -135,16 +153,34 @@ fun ItemDetailSheet(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
-        Surface(
-          shape = RoundedCornerShape(10.dp),
-          color = MaterialTheme.colorScheme.surfaceVariant,
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          Text(
-            text = "${item.itemCategory.label} · ${item.itemMood.label}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-          )
+          Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+          ) {
+            Text(
+              text = "${item.itemCategory.label} · ${item.itemMood.label}",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+          }
+          if (item.isSubscription) {
+            Surface(
+              shape = RoundedCornerShape(10.dp),
+              color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+              Text(
+                text = stringResource(R.string.badge_sub_year),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+              )
+            }
+          }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
           IconButton(
@@ -160,7 +196,7 @@ fun ItemDetailSheet(
           ) {
             Icon(
               imageVector = Icons.Outlined.Edit,
-              contentDescription = "Eintrag bearbeiten",
+              contentDescription = stringResource(R.string.cd_edit_item),
               tint = if (isEditing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.size(20.dp),
             )
@@ -171,7 +207,7 @@ fun ItemDetailSheet(
           ) {
             Icon(
               imageVector = Icons.Outlined.Delete,
-              contentDescription = "Eintrag löschen",
+              contentDescription = stringResource(R.string.cd_delete_item),
               tint = MaterialTheme.colorScheme.error,
               modifier = Modifier.size(20.dp),
             )
@@ -181,7 +217,11 @@ fun ItemDetailSheet(
 
       AnimatedVisibility(visible = isEditing) {
         val parsedEditCents = CoolOffCalculators.parsePriceToCents(editPrice)
-        val editValid = editTitle.trim().isNotEmpty() && parsedEditCents != null && parsedEditCents > 0L
+        val effectiveEditCents = parsedEditCents
+          ?.takeIf { it > 0L }
+          ?.let { if (editIsSubscription) it * 12L else it }
+          ?.takeIf { it in 1L..MAX_EDIT_CENTS }
+        val editValid = editTitle.trim().isNotEmpty() && effectiveEditCents != null
         Surface(
           modifier = Modifier
             .fillMaxWidth()
@@ -191,7 +231,7 @@ fun ItemDetailSheet(
         ) {
           Column(modifier = Modifier.padding(14.dp)) {
             Text(
-              text = "Eintrag anpassen",
+              text = stringResource(R.string.detail_edit_heading),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -199,7 +239,7 @@ fun ItemDetailSheet(
             OutlinedTextField(
               value = editTitle,
               onValueChange = { editTitle = it },
-              label = { Text("Titel") },
+              label = { Text(stringResource(R.string.detail_field_title)) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
               modifier = Modifier.fillMaxWidth(),
@@ -208,14 +248,50 @@ fun ItemDetailSheet(
             OutlinedTextField(
               value = editPrice,
               onValueChange = { editPrice = it },
-              label = { Text("Preis (${settings.currencySymbol})") },
+              label = {
+                Text(
+                  stringResource(
+                    if (editIsSubscription) R.string.add_field_price_sub_label else R.string.add_field_price_label,
+                    settings.currencySymbol,
+                  ),
+                )
+              },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(8.dp))
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { editIsSubscription = !editIsSubscription }
+                .padding(horizontal = 4.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.Autorenew,
+                contentDescription = null,
+                tint = if (editIsSubscription) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(
+                text = stringResource(R.string.add_sub_toggle_title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+              )
+              Switch(
+                checked = editIsSubscription,
+                onCheckedChange = { editIsSubscription = it },
+                modifier = Modifier.testTag("detail_edit_subscription_switch"),
+              )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-              text = "Kategorie",
+              text = stringResource(R.string.add_category_heading),
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -237,7 +313,7 @@ fun ItemDetailSheet(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-              text = "Auslöser",
+              text = stringResource(R.string.detail_field_trigger),
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -261,7 +337,7 @@ fun ItemDetailSheet(
             OutlinedTextField(
               value = editUrl,
               onValueChange = { editUrl = it },
-              label = { Text("Link (optional)") },
+              label = { Text(stringResource(R.string.add_link_label)) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
               modifier = Modifier.fillMaxWidth(),
@@ -270,7 +346,7 @@ fun ItemDetailSheet(
             OutlinedTextField(
               value = editNote,
               onValueChange = { editNote = it },
-              label = { Text("Notiz") },
+              label = { Text(stringResource(R.string.detail_field_note)) },
               maxLines = 2,
               modifier = Modifier.fillMaxWidth(),
             )
@@ -286,12 +362,20 @@ fun ItemDetailSheet(
                   .weight(1f)
                   .heightIn(min = 48.dp),
               ) {
-                Text("Abbrechen")
+                Text(stringResource(R.string.action_cancel))
               }
               Button(
                 onClick = {
-                  val cents = parsedEditCents ?: return@Button
-                  onSaveEdit(editTitle, cents, editCategory, editMood, editUrl, editNote)
+                  val cents = effectiveEditCents ?: return@Button
+                  onSaveEdit(
+                    editTitle,
+                    cents,
+                    editCategory,
+                    editMood,
+                    editUrl,
+                    editNote,
+                    editIsSubscription,
+                  )
                   isEditing = false
                 },
                 enabled = editValid,
@@ -301,7 +385,7 @@ fun ItemDetailSheet(
                   .heightIn(min = 48.dp)
                   .testTag("detail_save_edit_button"),
               ) {
-                Text("Speichern")
+                Text(stringResource(R.string.action_save))
               }
             }
           }
@@ -319,7 +403,7 @@ fun ItemDetailSheet(
           when (item.itemStatus) {
             ItemStatus.COOLING -> {
               Text(
-                text = if (isReady) "AUFGETAUT" else "EISZEIT",
+                text = stringResource(if (isReady) R.string.detail_ring_thawed else R.string.detail_ring_ice),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -338,7 +422,7 @@ fun ItemDetailSheet(
                 modifier = Modifier.size(34.dp),
               )
               Text(
-                text = "GERETTET",
+                text = stringResource(R.string.detail_ring_saved),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.tertiary,
               )
@@ -351,7 +435,7 @@ fun ItemDetailSheet(
                 modifier = Modifier.size(30.dp),
               )
               Text(
-                text = "GEKAUFT",
+                text = stringResource(R.string.detail_ring_bought),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -377,6 +461,19 @@ fun ItemDetailSheet(
         style = MonoLargeStyle,
         color = MaterialTheme.colorScheme.primary,
       )
+      if (item.isSubscription && !settings.discreetMode) {
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = stringResource(
+            R.string.detail_sub_breakdown,
+            CoolOffCalculators.formatMoney(item.monthlyPriceCents, settings.currencySymbol),
+            CoolOffCalculators.formatMoney(item.priceCents, settings.currencySymbol),
+          ),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.secondary,
+          textAlign = TextAlign.Center,
+        )
+      }
       Spacer(modifier = Modifier.height(4.dp))
       val hoursPerWorkDay = if (settings.useFreeIncomeMode) {
         (settings.weeklyWorkHours / settings.workDaysPerWeek.coerceIn(1, 7)).coerceIn(1.0, 16.0)
@@ -393,7 +490,15 @@ fun ItemDetailSheet(
         )?.let { " · $it" } ?: ""
       }
       Text(
-        text = "= ${CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, settings.hourlyWageCents, settings.discreetMode)} Lebenszeit$workDaysSuffix",
+        text = stringResource(
+          if (item.isSubscription) R.string.detail_life_time_sub else R.string.detail_life_time,
+          CoolOffCalculators.formatWorkTimeDiscreet(
+            item.priceCents,
+            settings.hourlyWageCents,
+            settings.discreetMode,
+          ),
+          workDaysSuffix,
+        ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -403,6 +508,7 @@ fun ItemDetailSheet(
         Text(
           text = SatireCopy.workTimeRoast(
             CoolOffCalculators.workMinutesFor(item.priceCents, settings.hourlyWageCents),
+            isSubscription = item.isSubscription,
           ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
@@ -419,13 +525,13 @@ fun ItemDetailSheet(
         ) {
           Column(modifier = Modifier.padding(14.dp)) {
             Text(
-              text = "Nachricht aus deinem Kaufrausch",
+              text = stringResource(R.string.detail_note_heading),
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-              text = "„${item.note}“",
+              text = stringResource(R.string.detail_note_quoted, item.note),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -448,7 +554,7 @@ fun ItemDetailSheet(
             modifier = Modifier.size(16.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Zur Versuchung (Link öffnen)")
+          Text(stringResource(R.string.detail_open_link))
         }
       }
 
@@ -475,7 +581,7 @@ fun ItemDetailSheet(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Vernünftig bleiben & sparen")
+          Text(stringResource(R.string.detail_skip_cta))
         }
         Spacer(modifier = Modifier.height(10.dp))
         Row(
@@ -496,7 +602,7 @@ fun ItemDetailSheet(
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("+24 Std. Eis")
+            Text(stringResource(R.string.detail_extend_cta))
           }
           OutlinedButton(
             onClick = {
@@ -514,7 +620,7 @@ fun ItemDetailSheet(
               modifier = Modifier.size(17.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Kaufen")
+            Text(stringResource(R.string.action_buy))
           }
         }
       } else {
@@ -531,7 +637,7 @@ fun ItemDetailSheet(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Nochmal 24 Std. ins Eisfach")
+          Text(stringResource(R.string.detail_rechill_cta))
         }
       }
     }
@@ -545,10 +651,15 @@ fun ItemDetailSheet(
     )
     AlertDialog(
       onDismissRequest = { showEarlyBuyConfirm = false },
-      title = { Text("Halt, Stopp! Noch nicht aufgetaut!") },
+      title = { Text(stringResource(R.string.early_buy_title)) },
       text = {
         Text(
-          "„${item.title}“ schmort noch ${CoolOffCalculators.formatShortRemaining(remaining)} im Eisfach und kostet dich $workTime Lebenszeit. Willst du wirklich jetzt schon einknicken?",
+          stringResource(
+            R.string.early_buy_body,
+            item.title,
+            CoolOffCalculators.formatShortRemaining(remaining),
+            workTime,
+          ),
         )
       },
       confirmButton = {
@@ -559,7 +670,7 @@ fun ItemDetailSheet(
           },
           modifier = Modifier.testTag("confirm_early_buy_button"),
         ) {
-          Text("Ja, ich knicke ein")
+          Text(stringResource(R.string.early_buy_confirm))
         }
       },
       dismissButton = {
@@ -568,7 +679,7 @@ fun ItemDetailSheet(
             showEarlyBuyConfirm = false
           },
         ) {
-          Text("Zurück ins Eisfach")
+          Text(stringResource(R.string.early_buy_dismiss))
         }
       },
     )

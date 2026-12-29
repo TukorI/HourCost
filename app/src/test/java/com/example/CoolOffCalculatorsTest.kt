@@ -4,11 +4,13 @@ import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
 import com.example.domain.CoolOffCalculators
+import com.example.domain.SatireCopy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class CoolOffCalculatorsTest {
 
@@ -30,10 +32,43 @@ class CoolOffCalculatorsTest {
   }
 
   @Test
-  fun formatWorkTime_calculatesCorrectHoursAndMinutes() {
-    assertEquals("5 Std.", CoolOffCalculators.formatWorkTime(9_000L, 1_800L))
-    assertEquals("1 Std. 30 Min.", CoolOffCalculators.formatWorkTime(2_700L, 1_800L))
-    assertEquals("30 Min.", CoolOffCalculators.formatWorkTime(900L, 1_800L))
+  fun formatWorkTime_calculatesCorrectHoursAndMinutesInGermanAndEnglish() {
+    assertEquals("5 Std.", CoolOffCalculators.formatWorkTime(9_000L, 1_800L, Locale.GERMANY))
+    assertEquals("1 Std. 30 Min.", CoolOffCalculators.formatWorkTime(2_700L, 1_800L, Locale.GERMANY))
+    assertEquals("30 Min.", CoolOffCalculators.formatWorkTime(900L, 1_800L, Locale.GERMANY))
+
+    assertEquals("5h", CoolOffCalculators.formatWorkTime(9_000L, 1_800L, Locale.US))
+    assertEquals("1h 30m", CoolOffCalculators.formatWorkTime(2_700L, 1_800L, Locale.US))
+    assertEquals("30 min", CoolOffCalculators.formatWorkTime(900L, 1_800L, Locale.US))
+  }
+
+  @Test
+  fun formatCooldownLabel_supports14And30DaysInGermanAndEnglish() {
+    assertEquals("24 Std.", CoolOffCalculators.formatCooldownLabel(24, Locale.GERMANY))
+    assertEquals("72 Std.", CoolOffCalculators.formatCooldownLabel(72, Locale.GERMANY))
+    assertEquals("7 Tage", CoolOffCalculators.formatCooldownLabel(168, Locale.GERMANY))
+    assertEquals("14 Tage", CoolOffCalculators.formatCooldownLabel(336, Locale.GERMANY))
+    assertEquals("30 Tage", CoolOffCalculators.formatCooldownLabel(720, Locale.GERMANY))
+
+    assertEquals("24h", CoolOffCalculators.formatCooldownLabel(24, Locale.US))
+    assertEquals("72h", CoolOffCalculators.formatCooldownLabel(72, Locale.US))
+    assertEquals("7 days", CoolOffCalculators.formatCooldownLabel(168, Locale.US))
+    assertEquals("14 days", CoolOffCalculators.formatCooldownLabel(336, Locale.US))
+    assertEquals("30 days", CoolOffCalculators.formatCooldownLabel(720, Locale.US))
+  }
+
+  @Test
+  fun subscriptionItem_computesMonthlyPriceAndRoast() {
+    val sub = CoolOffItem(
+      id = 1L,
+      title = "Streaming Bundle",
+      priceCents = 1499L * 12L,
+      isSubscription = true,
+    )
+    assertEquals(17988L, sub.priceCents)
+    assertEquals(1499L, sub.monthlyPriceCents)
+    assertTrue(SatireCopy.workTimeRoast(600L, isSubscription = true, locale = Locale.GERMANY).contains("Jahr"))
+    assertTrue(SatireCopy.workTimeRoast(600L, isSubscription = true, locale = Locale.US).contains("year"))
   }
 
   @Test
@@ -95,8 +130,9 @@ class CoolOffCalculatorsTest {
 
   @Test
   fun discreetMode_masksMonetaryAmounts() {
-    assertEquals("•••• €", CoolOffCalculators.formatMoneyDiscreet(12_990L, "€", discreet = true))
-    assertEquals("129,90 €", CoolOffCalculators.formatMoneyDiscreet(12_990L, "€", discreet = false))
+    assertEquals("•••• €", CoolOffCalculators.formatMoneyDiscreet(12_990L, "€", discreet = true, locale = Locale.GERMANY))
+    assertEquals("129,90 €", CoolOffCalculators.formatMoneyDiscreet(12_990L, "€", discreet = false, locale = Locale.GERMANY))
+    assertEquals("129.90 $", CoolOffCalculators.formatMoneyDiscreet(12_990L, "$", discreet = false, locale = Locale.US))
     assertEquals("••• €", CoolOffCalculators.formatMoneyWholeDiscreet(12_000L, "€", discreet = true))
   }
 
@@ -149,9 +185,59 @@ class CoolOffCalculatorsTest {
   }
 
   @Test
+  fun parseSharedText_handlesAmazonGeizhalsAndIdealoLinks() {
+    val amazonApp = CoolOffCalculators.parseSharedText(
+      "Schau dir dieses Produkt bei Amazon an: Sony WH-1000XM5 Kopfhörer https://amzn.eu/d/01abcDEF"
+    )
+    assertEquals("Sony WH-1000XM5 Kopfhörer", amazonApp.title)
+    assertEquals("https://amzn.eu/d/01abcDEF", amazonApp.url)
+
+    val amazonBrowser = CoolOffCalculators.parseSharedText(
+      "Anker 737 Powerbank : Amazon.de: Elektronik & Foto - https://www.amazon.de/dp/B09VPHVT2Z"
+    )
+    assertEquals("Anker 737 Powerbank", amazonBrowser.title)
+
+    val amazonUrlOnly = CoolOffCalculators.parseSharedText(
+      "https://www.amazon.de/Sony-WH-1000XM5-Kabellose-Kopfh%C3%B6rer/dp/B09XS7JWHH/ref=sr_1_3"
+    )
+    assertEquals("Sony WH 1000XM5 Kabellose Kopfhörer", amazonUrlOnly.title)
+
+    val amazonShortOnlyDe = CoolOffCalculators.parseSharedText("https://amzn.eu/d/01abcDEF", Locale.GERMANY)
+    assertEquals("Amazon-Produkt", amazonShortOnlyDe.title)
+
+    val amazonShortOnlyEn = CoolOffCalculators.parseSharedText("https://amzn.eu/d/01abcDEF", Locale.US)
+    assertEquals("Amazon item", amazonShortOnlyEn.title)
+
+    val geizhalsShare = CoolOffCalculators.parseSharedText(
+      "Apple MacBook Air 13\" M3 ab € 1.099,00 | Geizhals Österreich https://geizhals.at/apple-macbook-air-13-m3-a3136723.html"
+    )
+    assertEquals("Apple MacBook Air 13\" M3", geizhalsShare.title)
+    assertEquals("1.099,00", geizhalsShare.priceInput)
+    assertEquals("https://geizhals.at/apple-macbook-air-13-m3-a3136723.html", geizhalsShare.url)
+
+    val geizhalsUrlOnly = CoolOffCalculators.parseSharedText(
+      "https://geizhals.de/sony-wh-1000xm5-schwarz-a2732848.html"
+    )
+    assertEquals("Sony Wh 1000xm5 Schwarz", geizhalsUrlOnly.title)
+
+    val idealoShare = CoolOffCalculators.parseSharedText(
+      "Sony WH-1000XM5 ab 279,00 € | Preisvergleich bei idealo.de https://www.idealo.de/preisvergleich/OffersOfProduct/201944835_-wh-1000xm5-sony.html"
+    )
+    assertEquals("Sony WH-1000XM5", idealoShare.title)
+    assertEquals("279,00", idealoShare.priceInput)
+
+    val idealoUrlOnly = CoolOffCalculators.parseSharedText(
+      "https://www.idealo.at/preisvergleich/OffersOfProduct/201944835_-wh-1000xm5-sony.html"
+    )
+    assertEquals("Wh 1000xm5 Sony", idealoUrlOnly.title)
+  }
+
+  @Test
   fun discreetMode_masksWorkTimeAndHours() {
-    assertEquals("•• Std.", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = true))
-    assertEquals("5 Std.", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = false))
+    assertEquals("•• Std.", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = true, locale = Locale.GERMANY))
+    assertEquals("5 Std.", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = false, locale = Locale.GERMANY))
+    assertEquals("••h", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = true, locale = Locale.US))
+    assertEquals("5h", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = false, locale = Locale.US))
     assertEquals("••h", CoolOffCalculators.formatWorkHoursCompactDiscreet(120L, discreet = true))
   }
 
@@ -171,19 +257,21 @@ class CoolOffCalculatorsTest {
   }
 
   @Test
-  fun buildCsvExport_escapesQuotesNeutralizesFormulasAndIncludesReflection() {
+  fun buildCsvExport_escapesQuotesNeutralizesFormulasAndIncludesSubscriptionAndReflection() {
     val items = listOf(
       CoolOffItem(
         id = 1L,
         title = "Lampe \"Nord\"",
         priceCents = 4500L,
+        isSubscription = true,
         note = "-30% Rabatt =SUM(A1)",
         reflectionAnswer = ReflectionAnswer.NO.name,
         createdAtMillis = 1_700_000_000_000L,
       )
     )
     val csv = CoolOffCalculators.buildCsvExport(items, 1800L, "€")
-    assertTrue(csv.startsWith("id,title,price,currency"))
+    assertTrue(csv.startsWith("id,title,price,currency,is_subscription"))
+    assertTrue(csv.contains(",true,"))
     assertTrue(csv.contains("reflection_answer,reflected_at"))
     assertTrue(csv.contains("\"Lampe \"\"Nord\"\"\""))
     assertTrue(csv.contains("\"'-30% Rabatt =SUM(A1)\""))

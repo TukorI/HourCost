@@ -1,0 +1,255 @@
+<resources>
+    <string name="app_name">HourCost</string>
+
+    <!-- Widget -->
+    <string name="widget_label">HourCost Eisfach</string>
+    <string name="widget_eyebrow">GERETTET</string>
+    <string name="widget_default_saved">0,00 €</string>
+    <string name="widget_park_cta">+ Kaltstellen</string>
+    <string name="widget_description">Zeigt dein vor Spontankäufen gerettetes Geld und stellt neue Impulse direkt kalt.</string>
+    <string name="widget_empty_status">Eisfach leer · Verdächtig vernünftig</string>
+    <string name="widget_status_ready_and_cooling">%1$d aufgetaut · %2$d im Eisfach</string>
+    <string name="widget_status_ready_only">%1$d aufgetaut · Urteil fällen</string>
+    <string name="widget_status_cooling_only">%1$d im Eisfach</string>
+
+    <!-- Navigation & common -->
+    <string name="nav_vault">Eisfach</string>
+    <string name="nav_archive">Bilanz</string>
+    <string name="nav_settings">Rechner</string>
+    <string name="fab_chill">Kaltstellen</string>
+    <string name="cd_chill_impulse">Impuls kaltstellen</string>
+    <string name="action_undo">Doch zurück</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="badge_supporter">SUPPORTER</string>
+    <string name="badge_extra">EXTRA</string>
+    <string name="badge_sub_year">ABO/JAHR</string>
+
+    <!-- Vault screen & Hero -->
+    <string name="cd_show_amounts">Beträge anzeigen</string>
+    <string name="cd_hide_amounts">Beträge verbergen</string>
+    <string name="hero_eyebrow">VOR KONSUM GERETTET</string>
+    <string name="cd_adjust_wage">Stundenlohn anpassen</string>
+    <string name="hero_metric_cooling">Im Eisfach</string>
+    <string name="hero_metric_resistance">Standhaftigkeit</string>
+    <string name="hero_streak_format">%1$d%% · %2$d× Serie</string>
+    <string name="hero_rate_format">%1$d %%</string>
+    <string name="hero_real_goal">Echtes Ziel: %1$s</string>
+    <string name="section_reflection">7-Tage-Beichtstuhl (%1$d)</string>
+    <string name="section_ready">Aufgetaut · Dein Urteil (%1$d)</string>
+    <string name="section_cooling">Im Eisfach (%1$d)</string>
+
+    <!-- Setup wage banner -->
+    <string name="setup_wage_title">Was ist deine Stunde wirklich wert?</string>
+    <string name="setup_wage_body">Aktuell %1$s/Std. Zieh Miete &amp; Pendelzeit ab – dann tut jedes „Schnäppchen“ ehrlich weh.</string>
+    <string name="setup_wage_cta">Einstellen</string>
+    <string name="cd_dismiss_hint">Hinweis schließen</string>
+
+    <!-- Cards -->
+    <string name="ready_badge">AUFGETAUT · URTEIL FÄLLEN</string>
+    <string name="ready_work_mood">%1$s Lebenszeit · %2$s</string>
+    <string name="ready_prompt">Der erste Hype ist vorbei. Immer noch „absolut unverzichtbar“?</string>
+    <string name="action_skip">Verzichten</string>
+    <string name="action_buy">Kaufen</string>
+    <string name="cooling_work_badge">= %1$s deines Lebens</string>
+    <string name="cooling_work_badge_sub">= %1$s / Jahr</string>
+
+    <!-- Empty Vault Hero -->
+    <string name="empty_eyebrow">REALITÄTS-CHECK</string>
+    <string name="empty_example_sub">bei %1$s/Std. – für ein „Brauch ich sofort!“-Teil</string>
+    <string name="empty_title">Dein Eisfach ist leer (verdächtig vernünftig)</string>
+    <string name="empty_body">Stell Spontankäufe erst mal kalt, statt blind auf „Jetzt kaufen“ zu hämmern. Nach 72 Stunden wirkt fast jedes „Must-have“ erstaunlich verzichtbar.</string>
+    <string name="empty_step_1">1. Kaltstellen</string>
+    <string name="empty_step_2">2. Abkühlen</string>
+    <string name="empty_step_3">3. Aufwachen</string>
+    <string name="empty_cta">Ersten Impuls kaltstellen</string>
+    <string name="empty_pro_tip">Pro-Tipp: Produktlinks aus Amazon, Geizhals, Idealo oder dem Browser einfach über „Teilen → HourCost“ direkt ins Eisfach werfen.</string>
+
+    <!-- 7-Day Reflection Card -->
+    <string name="reflection_badge">7-TAGE-REALITÄTSCHECK</string>
+    <string name="reflection_q_bought">Hand aufs Herz: War „%1$s“ die Lebenszeit wert – oder schon Staubfänger?</string>
+    <string name="reflection_q_skipped">Mal ehrlich: Vermisst du „%1$s“ nach 7 Tagen überhaupt?</string>
+    <string name="reflection_yes_bought">War top</string>
+    <string name="reflection_no_bought">Fehlkauf</string>
+    <string name="reflection_yes_skipped">Etwas schon</string>
+    <string name="reflection_no_skipped">Null vermisst</string>
+
+    <!-- Add Item Sheet -->
+    <string name="add_title">Impuls kaltstellen</string>
+    <string name="add_subtitle">Erst ab ins Eisfach, bevor dein Kontostand wieder weint.</string>
+    <string name="add_field_title_label">Welches „Must-have“ lockt gerade?</string>
+    <string name="add_field_title_placeholder">z. B. 140-€-Thermobecher, Profi-Mixer, Sneaker Nr. 9 …</string>
+    <string name="add_field_price_label">Preis (%1$s)</string>
+    <string name="add_field_price_sub_label">Monatspreis (%1$s/Mt.)</string>
+    <string name="add_sub_toggle_title">Abo-Falle (monatlich)</string>
+    <string name="add_sub_toggle_sub">Rechnet auf Jahreskosten (×12) &amp; Lebenszeit pro Jahr hoch</string>
+    <string name="add_sub_annual_preview">%1$s / Jahr (= %2$s/Mt. × 12)</string>
+    <string name="add_work_days_line">%1$s bei %2$s/Std.</string>
+    <string name="add_cooldown_heading">Wie lange soll das Dopamin abkühlen?</string>
+    <string name="add_custom_days_chip">Eigene</string>
+    <string name="add_custom_days_label">Eigene Tage (1–30)</string>
+    <string name="add_mood_heading">Welcher Konsum-Teufel flüstert dir gerade ins Ohr?</string>
+    <string name="add_category_heading">Kategorie</string>
+    <string name="add_link_label">Link (optional)</string>
+    <string name="add_note_label">Notiz an dein vernünftigeres Zukunfts-Ich (optional)</string>
+    <string name="add_note_placeholder">z. B. Löst das ein echtes Problem oder nur Langeweile?</string>
+    <string name="add_confirm_cta">Für %1$s kaltstellen</string>
+
+    <!-- Item Detail Sheet -->
+    <string name="cd_edit_item">Eintrag bearbeiten</string>
+    <string name="cd_delete_item">Eintrag löschen</string>
+    <string name="detail_edit_heading">Eintrag anpassen</string>
+    <string name="detail_field_title">Titel</string>
+    <string name="detail_field_note">Notiz</string>
+    <string name="detail_field_trigger">Auslöser</string>
+    <string name="detail_ring_thawed">AUFGETAUT</string>
+    <string name="detail_ring_ice">EISZEIT</string>
+    <string name="detail_ring_saved">GERETTET</string>
+    <string name="detail_ring_bought">GEKAUFT</string>
+    <string name="detail_sub_breakdown">Abo-Falle: %1$s/Mt. × 12 = %2$s/Jahr</string>
+    <string name="detail_life_time">= %1$s Lebenszeit%2$s</string>
+    <string name="detail_life_time_sub">= %1$s Lebenszeit / Jahr%2$s</string>
+    <string name="detail_note_heading">Nachricht aus deinem Kaufrausch</string>
+    <string name="detail_note_quoted">„%1$s“</string>
+    <string name="detail_open_link">Zur Versuchung (Link öffnen)</string>
+    <string name="detail_skip_cta">Vernünftig bleiben &amp; sparen</string>
+    <string name="detail_extend_cta">+24 Std. Eis</string>
+    <string name="detail_rechill_cta">Nochmal 24 Std. ins Eisfach</string>
+    <string name="early_buy_title">Halt, Stopp! Noch nicht aufgetaut!</string>
+    <string name="early_buy_body">„%1$s“ schmort noch %2$s im Eisfach und kostet dich %3$s Lebenszeit. Willst du wirklich jetzt schon einknicken?</string>
+    <string name="early_buy_confirm">Ja, ich knicke ein</string>
+    <string name="early_buy_dismiss">Zurück ins Eisfach</string>
+
+    <!-- Archive Screen -->
+    <string name="archive_title">Deine Bilanz</string>
+    <string name="archive_stat_saved">Abgewehrt</string>
+    <string name="archive_stat_saved_sub">%1$d Siege · %2$s</string>
+    <string name="archive_stat_bought">Gegönnt</string>
+    <string name="archive_stat_bought_sub">%1$d× nachgegeben</string>
+    <string name="archive_reflection_summary">Beichtstuhl-Bilanz: %1$d× gar nicht vermisst · %2$d× als Fehlkauf entlarvt</string>
+    <string name="archive_top_trigger">Dein Endgegner: %1$s – %2$s</string>
+    <string name="archive_search_placeholder">Siege &amp; Fehlkäufe durchsuchen …</string>
+    <string name="cd_clear_search">Suche leeren</string>
+    <string name="archive_empty_search_title">Keine Treffer für „%1$s“</string>
+    <string name="archive_empty_search_body">Entweder hast du das nie gewollt – oder du hast es erfolgreich verdrängt.</string>
+    <string name="archive_empty_title">Noch keine Urteile gefällt.</string>
+    <string name="archive_empty_body">Sobald dein erster Wunsch aufgetaut ist, startet hier deine Ruhmeshalle.</string>
+    <string name="archive_cat_title">Wo dein Geld fast gelandet wäre</string>
+    <string name="archive_cat_locked">Entlarve deine teuerste Schwachstelle nach Kategorie.</string>
+    <string name="archive_cat_unlock">Freischalten</string>
+    <string name="archive_cat_saved">Gespart: %1$s</string>
+    <string name="archive_cat_bought_suffix"> · Gekauft: %1$s</string>
+    <string name="archive_tag_not_missed">Null vermisst</string>
+    <string name="archive_tag_missed">Etwas vermisst</string>
+    <string name="archive_tag_worth_it">War es wert</string>
+    <string name="archive_tag_regret">Klassischer Fehlkauf</string>
+    <string name="cd_skipped">Verzichtet</string>
+    <string name="cd_bought">Gekauft</string>
+    <string name="eco_title">Umwelt- &amp; Anti-Konsum-Karma</string>
+    <string name="eco_empty">Noch 0 Impulskäufe abgewehrt. Sobald du das erste Plastik-Wunder im Eisfach besiegst, zählt hier dein CO₂- &amp; Müll-Konto mit.</string>
+    <string name="eco_body">Durch %1$d abgewehrte Impulskäufe hast du dem Planeten ca. %2$d kg CO₂ und %3$d g Verpackungsplastik (und dir ein volles Regal) erspart.</string>
+    <string name="trophy_minimalist">Minimalist</string>
+    <string name="trophy_dopamine_boss">Dopamin-Boss</string>
+    <string name="trophy_ad_immune">Werbe-Immun</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Rechner &amp; Eisfach</string>
+    <string name="settings_wage_free_title">Frei verfügbarer Stundenlohn (brutal ehrlich)</string>
+    <string name="settings_wage_direct_title">Dein Lebenszeit-Umrechnungskurs</string>
+    <string name="settings_wage_example">100 %1$s kosten dich aktuell %2$s deiner endlichen Lebenszeit.</string>
+    <string name="settings_direct_wage_label">Direkter Satz / Std. (%1$s)</string>
+    <string name="settings_set_cta">Setzen</string>
+    <string name="settings_honest_title">Der brutal ehrliche Stundenlohn</string>
+    <string name="settings_honest_body">Zieht Miete, Strom &amp; Verträge ab und zählt deine Pendelzeit zur Arbeit. Danach wirkt jedes „-30 %-Schnäppchen“ plötzlich viel weniger magisch.</string>
+    <string name="settings_net_label">Monatsnetto</string>
+    <string name="settings_fixed_label">Fixkosten/Mt.</string>
+    <string name="settings_weekly_hours_label">Std./Wo.</string>
+    <string name="settings_commute_label">Pendeln Min/T</string>
+    <string name="settings_work_days_label">Tage/Wo.</string>
+    <string name="settings_free_preview">Vorschau: %1$s/Std. frei → 120 %2$s = %3$s</string>
+    <string name="settings_apply_honest_cta">Ehrlichen Satz übernehmen</string>
+    <string name="settings_notif_title">Lokale Erinnerungen</string>
+    <string name="settings_notif_body">Meldet sich, wenn etwas aufgetaut ist oder der 7-Tage-Beichtstuhl ruft.</string>
+    <string name="settings_notif_missing_perm">Android-Berechtigung fehlt noch – Schalter antippen, um Erinnerungen freizugeben.</string>
+    <string name="settings_incognito_title">Inkognito-Modus</string>
+    <string name="settings_incognito_body">Versteckt Beträge, Stundenlohn &amp; Arbeitszeit in Bahn, Büro &amp; Widget.</string>
+    <string name="settings_default_cooldown">Standard-Abkühlzeit</string>
+    <string name="settings_currency">Währung</string>
+    <string name="settings_goal_title">Wofür statt Krempel? (Sparziel)</string>
+    <string name="settings_goal_body">Jeder abgewehrte Impulskauf füllt sichtbar dein echtes Ziel – statt noch mehr Regalfüller.</string>
+    <string name="settings_goal_name_label">Dein echtes Ziel</string>
+    <string name="settings_goal_name_placeholder">z. B. Urlaub, Notgroschen, Freiheit</string>
+    <string name="settings_goal_target_label">Zielbetrag (%1$s)</string>
+    <string name="settings_goal_save_cta">Sparziel speichern</string>
+    <string name="settings_data_title">Deine Daten gehören dir</string>
+    <string name="settings_data_body">100 % offline, kein Account, kein Tracking, kein Abo-Quatsch. Sichere oder exportiere dein Eisfach jederzeit als JSON oder CSV.</string>
+    <string name="settings_export_json">JSON-Backup</string>
+    <string name="settings_import_json">Import</string>
+    <string name="settings_export_csv">Tabelle als CSV exportieren</string>
+
+    <!-- Supporter Card -->
+    <string name="supporter_title">Kaffee-Spende &amp; Supporter</string>
+    <string name="supporter_badge_unlocked">SUPPORTER</string>
+    <string name="supporter_badge_foss">100 % FOSS</string>
+    <string name="supporter_coffee_heading">☕ Die Entwickler-Kaffee-Rechnung</string>
+    <string name="supporter_saved_row">Bisher vor Schrottkäufen bewahrt:</string>
+    <string name="supporter_coffee_row">1 Kaffee für den Entwickler:</string>
+    <string name="supporter_net_profit">Dein Netto-Gewinn:</string>
+    <string name="supporter_until_profit">Noch bis zum Plus:</string>
+    <string name="supporter_zero_pitch">1 Heißgetränk kostet %1$s (entspricht %2$s deiner Arbeitszeit). Wenn dich die App vor auch nur einem einzigen 35-%3$s-Fehlkauf schützt, liegt dein ROI schon bei +900 %%.</string>
+    <string name="supporter_quote">„Konsumkritik gilt für überteuerte Plastik-Gadgets und Fast Fashion – aber Software-Entwickler laufen leider rein biochemisch auf Koffein.“</string>
+    <string name="supporter_palette_heading">Eisfach-Farbpalette</string>
+    <string name="cd_theme_active">Aktiv</string>
+    <string name="cd_theme_locked">Supporter-Design</string>
+    <string name="supporter_donate_cta">Kaffee spendieren (%1$s)</string>
+    <string name="supporter_honor_cta">Ehrenkodex-Freischaltung (Vertrauensbasis)</string>
+    <string name="supporter_thank_you">Danke! Alle 4 Farbpaletten &amp; die Kategorie-Analyse sind dauerhaft freigeschaltet.</string>
+
+    <!-- Toasts & Validation -->
+    <string name="toast_item_updated">Eintrag aktualisiert</string>
+    <string name="toast_reflect_skipped_no">Na siehste – null vermisst! Konto und Regal danken dir.</string>
+    <string name="toast_reflect_skipped_yes">Notiert – wenn es dich nicht loslässt, darf es in Runde 2.</string>
+    <string name="toast_reflect_bought_yes">Stark – ein bewusster Kauf, der sich wirklich lohnt!</string>
+    <string name="toast_reflect_bought_no">Autsch, aber ehrlich! Lehrgeld für den nächsten Kaufimpuls.</string>
+    <string name="toast_moved_back_cooling">Zurück ins Eisfach für %1$s</string>
+    <string name="toast_extended_cooling">+%1$d Std. extra Eiszeit – sicher ist sicher.</string>
+    <string name="toast_deleted">Aus dem Eisfach gefegt</string>
+    <string name="toast_wage_updated">Stundenlohn aktualisiert</string>
+    <string name="toast_free_wage_invalid">Bitte Netto &gt; Fixkosten und Wochenstunden prüfen</string>
+    <string name="toast_free_wage_saved">Freier Stundenlohn gespeichert: %1$s/Std.</string>
+    <string name="toast_goal_saved">Sparziel gespeichert</string>
+    <string name="toast_goal_removed">Sparziel entfernt</string>
+    <string name="toast_notif_enabled">Lokale Erinnerungen aktiviert</string>
+    <string name="toast_notif_paused">Erinnerungen pausiert</string>
+    <string name="toast_notif_denied">Benachrichtigungs-Berechtigung wurde abgelehnt</string>
+    <string name="toast_supporter_unlocked">Supporter-Extras freigeschaltet – der Entwickler trinkt auf dich!</string>
+    <string name="toast_theme_locked">Farbpalette gehört zu den Kaffee-Supporter-Extras</string>
+    <string name="toast_browser_failed">Browser konnte nicht geöffnet werden</string>
+    <string name="toast_csv_saved">CSV-Export gespeichert</string>
+    <string name="toast_csv_failed">CSV-Export fehlgeschlagen</string>
+    <string name="toast_json_saved">JSON-Backup gespeichert</string>
+    <string name="toast_json_failed">JSON-Export fehlgeschlagen</string>
+    <string name="toast_import_failed">Import fehlgeschlagen</string>
+    <string name="toast_backup_unreadable">Backup-Datei konnte nicht gelesen werden</string>
+    <string name="toast_import_all_dups">Alle %1$d Einträge waren schon da (keine Duplikate angelegt)</string>
+    <string name="toast_import_with_dups">%1$d importiert (%2$d Duplikate übersprungen)</string>
+    <string name="toast_import_success">%1$d Einträge aus Backup importiert</string>
+    <string name="toast_invalid_wage">Bitte gültigen Stundenlohn ab 1 %1$s eingeben</string>
+    <string name="toast_invalid_net_hours">Bitte Monatsnetto und Wochenstunden (1–168) prüfen</string>
+    <string name="toast_invalid_fixed">Bitte gültige Fixkosten eingeben</string>
+    <string name="toast_invalid_commute">Bitte Pendelzeit zwischen 0 und 360 Min./Tag eingeben</string>
+    <string name="toast_invalid_days">Bitte Arbeitstage pro Woche (1–7) eingeben</string>
+    <string name="toast_invalid_goal_amount">Bitte einen gültigen Zielbetrag eingeben</string>
+    <string name="toast_invalid_goal_positive">Bitte einen Zielbetrag größer als 0 %1$s eingeben</string>
+    <string name="toast_invalid_goal_name">Bitte auch einen Namen für dein Sparziel eingeben</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Eisfach- &amp; Beichtstuhl-Erinnerungen</string>
+    <string name="notif_channel_desc">Lokale Erinnerungen, wenn ein Impulskauf aufgetaut ist oder der 7-Tage-Realitätscheck ansteht.</string>
+    <string name="notif_unlock_title">Aufgetaut: %1$s</string>
+    <string name="notif_unlock_body">Die Abkühlzeit ist um. Willst du dafür wirklich noch Lebenszeit eintauschen – oder lieber feiern, dass du es nicht brauchst?</string>
+    <string name="notif_reflect_title">7-Tage-Realitätscheck</string>
+    <string name="notif_reflect_bought">Hand aufs Herz nach 7 Tagen: War „%1$s“ das Geld wert – oder verstaubt es schon?</string>
+    <string name="notif_reflect_skipped">Nach 7 Tagen ohne „%1$s“: Vermisst du es überhaupt noch?</string>
+</resources>

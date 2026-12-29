@@ -44,13 +44,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.domain.SharedPurchaseDraft
@@ -63,14 +66,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 enum class CoolOffTab(
-  val label: String,
+  @StringRes val labelRes: Int,
   val selectedIcon: ImageVector,
   val unselectedIcon: ImageVector,
   val testTag: String,
 ) {
-  VAULT("Eisfach", Icons.Rounded.HourglassTop, Icons.Outlined.HourglassEmpty, "nav_vault"),
-  ARCHIVE("Bilanz", Icons.Rounded.History, Icons.Outlined.History, "nav_archive"),
-  SETTINGS("Rechner", Icons.Rounded.Tune, Icons.Outlined.Tune, "nav_settings"),
+  VAULT(R.string.nav_vault, Icons.Rounded.HourglassTop, Icons.Outlined.HourglassEmpty, "nav_vault"),
+  ARCHIVE(R.string.nav_archive, Icons.Rounded.History, Icons.Outlined.History, "nav_archive"),
+  SETTINGS(R.string.nav_settings, Icons.Rounded.Tune, Icons.Outlined.Tune, "nav_settings"),
 }
 
 @Composable
@@ -81,6 +84,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
   val haptics = LocalHapticFeedback.current
+  val undoLabel = stringResource(R.string.action_undo)
 
   var currentTab by rememberSaveable { mutableStateOf(CoolOffTab.VAULT) }
   var showAddSheet by rememberSaveable { mutableStateOf(false) }
@@ -112,14 +116,14 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
     }
   }
 
-  LaunchedEffect(Unit) {
+  LaunchedEffect(undoLabel) {
     viewModel.events.collectLatest { event ->
       when (event) {
         is VaultEvent.ShowMessage -> {
           snackbarHostState.currentSnackbarData?.dismiss()
           val result = snackbarHostState.showSnackbar(
             message = event.text,
-            actionLabel = if (event.undoItem != null) "Doch zurück" else null,
+            actionLabel = if (event.undoItem != null) undoLabel else null,
             duration = SnackbarDuration.Short,
           )
           if (result == SnackbarResult.ActionPerformed && event.undoItem != null) {
@@ -156,10 +160,10 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
             icon = {
               Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = "Impuls kaltstellen",
+                contentDescription = stringResource(R.string.cd_chill_impulse),
               )
             },
-            text = { Text("Kaltstellen") },
+            text = { Text(stringResource(R.string.fab_chill)) },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.testTag("fab_park_item"),
@@ -179,16 +183,17 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
             ) {
               CoolOffTab.entries.forEach { tab ->
                 val selected = currentTab == tab
+                val tabLabel = stringResource(tab.labelRes)
                 NavigationBarItem(
                   selected = selected,
                   onClick = { currentTab = tab },
                   icon = {
                     Icon(
                       imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                      contentDescription = tab.label,
+                      contentDescription = tabLabel,
                     )
                   },
-                  label = { Text(tab.label) },
+                  label = { Text(tabLabel) },
                   modifier = Modifier.testTag(tab.testTag),
                 )
               }
@@ -220,23 +225,24 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
               ) {
                 Icon(
                   imageVector = Icons.Rounded.Add,
-                  contentDescription = "Impuls kaltstellen",
+                  contentDescription = stringResource(R.string.cd_chill_impulse),
                 )
               }
             },
           ) {
             CoolOffTab.entries.forEach { tab ->
               val selected = currentTab == tab
+              val tabLabel = stringResource(tab.labelRes)
               NavigationRailItem(
                 selected = selected,
                 onClick = { currentTab = tab },
                 icon = {
                   Icon(
                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                    contentDescription = tab.label,
+                    contentDescription = tabLabel,
                   )
                 },
-                label = { Text(tab.label) },
+                label = { Text(tabLabel) },
                 modifier = Modifier.testTag(tab.testTag),
               )
             }
@@ -313,9 +319,18 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
         showAddSheet = false
         activeDraft = null
       },
-      onConfirm = { title, cents, category, mood, cooldownHours, note, sourceUrl ->
+      onConfirm = { title, cents, category, mood, cooldownHours, note, sourceUrl, isSubscription ->
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        viewModel.parkNewItem(title, cents, category, mood, cooldownHours, note, sourceUrl)
+        viewModel.parkNewItem(
+          title = title,
+          priceCents = cents,
+          category = category,
+          mood = mood,
+          cooldownHours = cooldownHours,
+          note = note,
+          sourceUrl = sourceUrl,
+          isSubscription = isSubscription,
+        )
         showAddSheet = false
         activeDraft = null
       },
@@ -328,8 +343,17 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       nowMillis = uiState.nowMillis,
       settings = uiState.settings,
       onDismiss = { selectedItemId = null },
-      onSaveEdit = { title, priceCents, category, mood, sourceUrl, note ->
-        viewModel.updateParkedItem(item, title, priceCents, category, mood, sourceUrl, note)
+      onSaveEdit = { title, priceCents, category, mood, sourceUrl, note, isSubscription ->
+        viewModel.updateParkedItem(
+          item = item,
+          newTitle = title,
+          newPriceCents = priceCents,
+          newCategory = category,
+          newMood = mood,
+          newSourceUrl = sourceUrl,
+          newNote = note,
+          newIsSubscription = isSubscription,
+        )
       },
       onSkip = {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)

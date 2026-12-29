@@ -9,7 +9,7 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.leafledger.vqmktx"
+    applicationId = "app.hourcost"
     minSdk = 24
     targetSdk = 37
     versionCode = 1

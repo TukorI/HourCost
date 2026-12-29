@@ -1,6 +1,7 @@
 package com.example.domain
 
 import com.example.data.CoolOffItem
+import java.text.DateFormat
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,6 +17,8 @@ data class SharedPurchaseDraft(
 
 object CoolOffCalculators {
 
+  private fun isGerman(locale: Locale): Boolean = locale.language.equals("de", ignoreCase = true)
+
   private val urlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
   private val priceNumberPattern =
     """(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"""
@@ -24,17 +27,25 @@ object CoolOffCalculators {
     RegexOption.IGNORE_CASE,
   )
 
-  fun formatMoney(cents: Long, currencySymbol: String): String {
+  fun formatMoney(
+    cents: Long,
+    currencySymbol: String,
+    locale: Locale = Locale.getDefault(),
+  ): String {
     val value = cents / 100.0
-    val format = NumberFormat.getNumberInstance(Locale.GERMANY).apply {
+    val format = NumberFormat.getNumberInstance(locale).apply {
       minimumFractionDigits = 2
       maximumFractionDigits = 2
     }
     return "${format.format(value)} $currencySymbol"
   }
 
-  fun formatMoneyWholeIfClean(cents: Long, currencySymbol: String): String {
-    val format = NumberFormat.getNumberInstance(Locale.GERMANY).apply {
+  fun formatMoneyWholeIfClean(
+    cents: Long,
+    currencySymbol: String,
+    locale: Locale = Locale.getDefault(),
+  ): String {
+    val format = NumberFormat.getNumberInstance(locale).apply {
       val hasCents = abs(cents % 100L) != 0L
       minimumFractionDigits = if (hasCents) 2 else 0
       maximumFractionDigits = if (hasCents) 2 else 0
@@ -42,11 +53,19 @@ object CoolOffCalculators {
     return "${format.format(cents / 100.0)} $currencySymbol"
   }
 
-  fun formatMoneyDiscreet(cents: Long, currencySymbol: String, discreet: Boolean): String =
-    if (discreet) "•••• $currencySymbol" else formatMoney(cents, currencySymbol)
+  fun formatMoneyDiscreet(
+    cents: Long,
+    currencySymbol: String,
+    discreet: Boolean,
+    locale: Locale = Locale.getDefault(),
+  ): String = if (discreet) "•••• $currencySymbol" else formatMoney(cents, currencySymbol, locale)
 
-  fun formatMoneyWholeDiscreet(cents: Long, currencySymbol: String, discreet: Boolean): String =
-    if (discreet) "••• $currencySymbol" else formatMoneyWholeIfClean(cents, currencySymbol)
+  fun formatMoneyWholeDiscreet(
+    cents: Long,
+    currencySymbol: String,
+    discreet: Boolean,
+    locale: Locale = Locale.getDefault(),
+  ): String = if (discreet) "••• $currencySymbol" else formatMoneyWholeIfClean(cents, currencySymbol, locale)
 
   fun computeFreeHourlyWageCents(
     monthlyNetCents: Long,
@@ -108,23 +127,47 @@ object CoolOffCalculators {
     return ((priceCents.toDouble() / hourlyWageCents.toDouble()) * 60.0).roundToLong()
   }
 
-  fun formatWorkTime(priceCents: Long, hourlyWageCents: Long): String {
+  fun formatWorkTime(
+    priceCents: Long,
+    hourlyWageCents: Long,
+    locale: Locale = Locale.getDefault(),
+  ): String {
     val totalMinutes = workMinutesFor(priceCents, hourlyWageCents)
-    if (totalMinutes <= 0L) return "0 Min."
+    val de = isGerman(locale)
+    if (totalMinutes <= 0L) return if (de) "0 Min." else "0 min"
     val hours = totalMinutes / 60L
     val mins = totalMinutes % 60L
-    return when {
-      hours == 0L -> "$mins Min."
-      mins == 0L -> "$hours Std."
-      else -> "$hours Std. $mins Min."
+    return if (de) {
+      when {
+        hours == 0L -> "$mins Min."
+        mins == 0L -> "$hours Std."
+        else -> "$hours Std. $mins Min."
+      }
+    } else {
+      when {
+        hours == 0L -> "$mins min"
+        mins == 0L -> "${hours}h"
+        else -> "${hours}h ${mins}m"
+      }
     }
   }
 
-  fun formatWorkTimeDiscreet(priceCents: Long, hourlyWageCents: Long, discreet: Boolean): String =
-    if (discreet) "•• Std." else formatWorkTime(priceCents, hourlyWageCents)
+  fun formatWorkTimeDiscreet(
+    priceCents: Long,
+    hourlyWageCents: Long,
+    discreet: Boolean,
+    locale: Locale = Locale.getDefault(),
+  ): String = if (discreet) {
+    if (isGerman(locale)) "•• Std." else "••h"
+  } else {
+    formatWorkTime(priceCents, hourlyWageCents, locale)
+  }
 
-  fun formatWorkHoursCompact(totalMinutes: Long): String {
-    if (totalMinutes <= 0L) return "0 Std."
+  fun formatWorkHoursCompact(
+    totalMinutes: Long,
+    locale: Locale = Locale.getDefault(),
+  ): String {
+    if (totalMinutes <= 0L) return if (isGerman(locale)) "0 Std." else "0h"
     val hours = totalMinutes / 60L
     val mins = totalMinutes % 60L
     return when {
@@ -134,32 +177,41 @@ object CoolOffCalculators {
     }
   }
 
-  fun formatWorkHoursCompactDiscreet(totalMinutes: Long, discreet: Boolean): String =
-    if (discreet) "••h" else formatWorkHoursCompact(totalMinutes)
+  fun formatWorkHoursCompactDiscreet(
+    totalMinutes: Long,
+    discreet: Boolean,
+    locale: Locale = Locale.getDefault(),
+  ): String = if (discreet) "••h" else formatWorkHoursCompact(totalMinutes, locale)
 
   fun formatWorkDaysHint(
     priceCents: Long,
     hourlyWageCents: Long,
     hoursPerWorkDay: Double = 8.0,
+    locale: Locale = Locale.getDefault(),
   ): String {
     val safeHoursPerDay = hoursPerWorkDay.coerceIn(1.0, 16.0)
     val hours = workMinutesFor(priceCents, hourlyWageCents) / 60.0
     val days = hours / safeHoursPerDay
-    val formatted = String.format(Locale.GERMANY, "%.1f", days)
-    return if (days >= 1.0) "≈ $formatted Arbeitstage" else "≈ ${formatWorkTime(priceCents, hourlyWageCents)} Arbeit"
+    val formatted = String.format(locale, "%.1f", days)
+    return if (isGerman(locale)) {
+      if (days >= 1.0) "≈ $formatted Arbeitstage" else "≈ ${formatWorkTime(priceCents, hourlyWageCents, locale)} Arbeit"
+    } else {
+      if (days >= 1.0) "≈ $formatted workdays" else "≈ ${formatWorkTime(priceCents, hourlyWageCents, locale)} of work"
+    }
   }
 
   fun formatWorkDaysOptional(
     priceCents: Long,
     hourlyWageCents: Long,
     hoursPerWorkDay: Double = 8.0,
+    locale: Locale = Locale.getDefault(),
   ): String? {
     val safeHoursPerDay = hoursPerWorkDay.coerceIn(1.0, 16.0)
     val hours = workMinutesFor(priceCents, hourlyWageCents) / 60.0
     val days = hours / safeHoursPerDay
     if (days < 1.0) return null
-    val formatted = String.format(Locale.GERMANY, "%.1f", days)
-    return "≈ $formatted Arbeitstage"
+    val formatted = String.format(locale, "%.1f", days)
+    return if (isGerman(locale)) "≈ $formatted Arbeitstage" else "≈ $formatted workdays"
   }
 
   fun normalizeExternalUrl(raw: String): String? {
@@ -182,14 +234,19 @@ object CoolOffCalculators {
     return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
   }
 
-  fun formatShortRemaining(remainingMillis: Long): String {
-    if (remainingMillis <= 0L) return "Bereit"
+  fun formatShortRemaining(
+    remainingMillis: Long,
+    locale: Locale = Locale.getDefault(),
+  ): String {
+    val de = isGerman(locale)
+    if (remainingMillis <= 0L) return if (de) "Bereit" else "Ready"
     val totalMinutes = remainingMillis / 60_000L
     val days = totalMinutes / (24L * 60L)
     val hours = (totalMinutes % (24L * 60L)) / 60L
     val mins = totalMinutes % 60L
+    val daySuffix = if (de) "T" else "d"
     return when {
-      days > 0L -> "${days}T ${hours}h"
+      days > 0L -> "${days}$daySuffix ${hours}h"
       hours > 0L -> "${hours}h ${mins}m"
       else -> "${mins.coerceAtLeast(1L)}m"
     }
@@ -201,47 +258,162 @@ object CoolOffCalculators {
     return (elapsed.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
   }
 
-  fun formatDateShort(epochMillis: Long): String {
-    val formatter = SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY)
+  fun formatDateShort(
+    epochMillis: Long,
+    locale: Locale = Locale.getDefault(),
+  ): String {
+    val formatter = if (isGerman(locale)) {
+      SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY)
+    } else {
+      DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+    }
     return formatter.format(Date(epochMillis))
   }
 
-  fun parseSharedText(rawText: String): SharedPurchaseDraft {
-    val urlMatch = urlRegex.find(rawText)?.value?.trimEnd('.', ',', ';', ')') ?: ""
+  private val sharePrefixRegex = Regex(
+    """^(?:(?:schau|sieh)\s+dir\s+(?:dieses\s+produkt|das)\s+(?:bei|auf)\s+(?:amazon(?:\.[a-z.]+)?|geizhals(?:\.[a-z.]+)?|idealo(?:\.[a-z.]+)?)\s+an\s*[:!–-]*\s*|check\s+(?:this\s+out|out\s+this\s+product)\s+(?:at|on)\s+amazon\s*[:!–-]*\s*|amazon\.[a-z.]+\s*[:–-]\s*)""",
+    RegexOption.IGNORE_CASE,
+  )
+  private val shareSuffixRegex = Regex(
+    """\s*(?:[:|–-]\s*(?:amazon\.[a-z.]+.*|geizhals(?:\s+(?:österreich|deutschland|eu))?(?:\.[a-z.]+)?.*|(?:preisvergleich\s+bei\s+)?idealo\.[a-z.]+.*))$""",
+    RegexOption.IGNORE_CASE,
+  )
+  private val trailingPriceLeadInRegex = Regex(
+    """\s+(?:ab|für|nur|preis|bei|from|for)$""",
+    RegexOption.IGNORE_CASE,
+  )
+  private val lowercaseConnectorWords = setOf("und", "mit", "für", "von", "bei", "im", "in", "am", "an", "der", "die", "das", "zu", "zum", "zur", "and", "with", "for", "of", "the")
+
+  fun parseSharedText(
+    rawText: String,
+    locale: Locale = Locale.getDefault(),
+  ): SharedPurchaseDraft {
+    val urlMatch = urlRegex.find(rawText)?.value?.trimEnd('.', ',', ';', ')', ']', '>', '"', '\'') ?: ""
     val withoutUrl = if (urlMatch.isNotEmpty()) rawText.replace(urlMatch, "") else rawText
     val priceResult = priceRegex.find(withoutUrl)
     val priceMatch = priceResult?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: ""
     val withoutPrice = if (priceResult != null) withoutUrl.replace(priceResult.value, "") else withoutUrl
-    val cleanTitle = withoutPrice
+
+    var cleanTitle = withoutPrice
       .replace("\n", " ")
       .replace(Regex("""\s+"""), " ")
       .trim()
-      .trim('-', '–', '|', ':')
+      .replace(sharePrefixRegex, "")
+      .replace(shareSuffixRegex, "")
+      .trim('-', '–', '—', '|', ':', '!')
       .trim()
-      .take(80)
+
+    if (priceResult != null) {
+      cleanTitle = cleanTitle.replace(trailingPriceLeadInRegex, "").trim()
+    }
+    cleanTitle = cleanTitle.take(80)
 
     val fallbackTitle = if (cleanTitle.isEmpty() && urlMatch.isNotEmpty()) {
-      urlMatch
-        .removePrefix("https://")
-        .removePrefix("http://")
-        .removePrefix("www.")
-        .substringBefore('/')
-        .take(40)
+      extractTitleFromUrl(urlMatch, locale)
     } else {
       cleanTitle
     }
     return SharedPurchaseDraft(title = fallbackTitle, priceInput = priceMatch, url = urlMatch)
   }
 
-  fun formatCooldownLabel(hours: Int): String = when {
-    hours % 24 == 0 && hours >= 48 -> "${hours / 24} Tage"
-    hours == 24 -> "24 Std."
-    else -> "$hours Std."
+  internal fun extractTitleFromUrl(
+    url: String,
+    locale: Locale = Locale.getDefault(),
+  ): String {
+    val withoutScheme = url
+      .removePrefix("https://")
+      .removePrefix("http://")
+      .removePrefix("www.")
+    val host = withoutScheme.substringBefore('/').substringBefore('?').lowercase(Locale.ROOT)
+    val path = withoutScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
+    val segments = path.split('/').filter { it.isNotBlank() }
+
+    val rawSlug: String? = when {
+      host.contains("amazon.") -> {
+        val dpIdx = segments.indexOfFirst { it.equals("dp", ignoreCase = true) }
+        val gpIdx = segments.indexOfFirst { it.equals("gp", ignoreCase = true) }
+        val slugCandidate = when {
+          dpIdx > 0 -> segments[dpIdx - 1]
+          gpIdx > 0 -> segments[gpIdx - 1]
+          else -> null
+        }
+        slugCandidate?.takeIf { !it.equals("product", ignoreCase = true) && it.length > 2 }
+      }
+      host.contains("geizhals.") -> {
+        val productSeg = segments.lastOrNull { it.endsWith(".html", ignoreCase = true) }
+        productSeg
+          ?.replace(Regex("""-a\d+\.html$""", RegexOption.IGNORE_CASE), "")
+          ?.removeSuffix(".html")
+          ?.takeIf { it.length > 2 }
+      }
+      host.contains("idealo.") -> {
+        val offersIdx = segments.indexOfFirst { it.equals("OffersOfProduct", ignoreCase = true) }
+        val productSeg = if (offersIdx >= 0 && offersIdx + 1 < segments.size) {
+          segments[offersIdx + 1]
+        } else {
+          null
+        }
+        productSeg
+          ?.replace(Regex("""^\d+[_-]+"""), "")
+          ?.replace(Regex("""\.html$""", RegexOption.IGNORE_CASE), "")
+          ?.takeIf { it.length > 2 }
+      }
+      else -> null
+    }
+
+    if (!rawSlug.isNullOrBlank()) {
+      val decoded = runCatching { java.net.URLDecoder.decode(rawSlug, "UTF-8") }.getOrDefault(rawSlug)
+      val readable = decoded
+        .replace('-', ' ')
+        .replace('_', ' ')
+        .replace(Regex("""\s+"""), " ")
+        .trim()
+      if (readable.isNotEmpty()) {
+        return readable
+          .split(' ')
+          .mapIndexed { idx, word ->
+            val lower = word.lowercase(locale)
+            when {
+              word.any { it.isUpperCase() } -> word
+              idx > 0 && lower in lowercaseConnectorWords -> lower
+              else -> word.replaceFirstChar { it.titlecase(locale) }
+            }
+          }
+          .joinToString(" ")
+          .take(80)
+      }
+    }
+
+    val de = isGerman(locale)
+    return when {
+      host == "amzn.eu" || host == "amzn.to" || host.contains("amazon.") ->
+        if (de) "Amazon-Produkt" else "Amazon item"
+      host.contains("geizhals.") || host == "gzhls.at" ->
+        if (de) "Geizhals-Produkt" else "Geizhals item"
+      host.contains("idealo.") ->
+        if (de) "Idealo-Produkt" else "Idealo item"
+      else -> host.take(40)
+    }
+  }
+
+  fun formatCooldownLabel(
+    hours: Int,
+    locale: Locale = Locale.getDefault(),
+  ): String = if (isGerman(locale)) {
+    when {
+      hours % 24 == 0 && hours >= 96 -> "${hours / 24} Tage"
+      else -> "$hours Std."
+    }
+  } else {
+    when {
+      hours % 24 == 0 && hours >= 96 -> "${hours / 24} days"
+      else -> "${hours}h"
+    }
   }
 
   fun buildCsvExport(items: List<CoolOffItem>, hourlyWageCents: Long, currencySymbol: String): String {
     val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
-    val header = "id,title,price,currency,work_minutes,category,mood,status,cooldown_hours,created_at,decided_at,reflection_answer,reflected_at,url,note"
+    val header = "id,title,price,currency,is_subscription,work_minutes,category,mood,status,cooldown_hours,created_at,decided_at,reflection_answer,reflected_at,url,note"
     val rows = items.map { item ->
       val priceDecimal = String.format(Locale.US, "%.2f", item.priceCents / 100.0)
       val mins = workMinutesFor(item.priceCents, hourlyWageCents)
@@ -253,6 +425,7 @@ object CoolOffCalculators {
         csvCell(item.title),
         priceDecimal,
         csvCell(currencySymbol),
+        item.isSubscription.toString(),
         mins.toString(),
         item.category,
         item.mood,

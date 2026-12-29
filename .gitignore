@@ -20,3 +20,4 @@ debug.keystore
 .android-preview/
 .build-outputs/
 *.apk
+/public/

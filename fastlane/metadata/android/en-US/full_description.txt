@@ -1,0 +1,16 @@
+HourCost is a privacy-first cooling vault against impulse buys — 100% offline, with no account, no ads, and no tracking.
+
+Before giving in to the next flash sale, put the purchase on ice for 24 hours up to 30 days. HourCost converts every price tag into real work hours and workdays — using either your net hourly wage or your brutally honest disposable hourly wage after rent, fixed costs, and daily commute.
+
+Features:
+- Net and disposable hourly wage calculator (EUR, CHF, USD) with workday equivalents
+- Live cooling vault with countdown ring and flexible durations (24h, 48h, 72h, 7 / 14 / 30 days, or custom days)
+- Subscription trap mode: turns monthly subscriptions into annual cost and annual life-time hours
+- Direct share receiver from browsers and shopping apps (optimized for Amazon, Geizhals, and Idealo)
+- Local offline reminders when an item thaws plus a 7-day reality check
+- Decision archive with resistance rate, streak, search, top impulse trigger, and eco-karma estimate
+- Home-screen widget with saved total and 1-tap quick add
+- Incognito mode to hide amounts, hourly wage, and work hours on screen and in the widget
+- Savings goal progress bar powered by skipped impulse buys
+- Portable JSON backup export/import (with duplicate protection) and CSV spreadsheet export
+- 100% open source, zero internet permission, Android cloud backup disabled

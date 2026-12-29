@@ -37,17 +37,14 @@ object CoolOffReminderScheduler {
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val manager = context.getSystemService(NotificationManager::class.java) ?: return
-      val existing = manager.getNotificationChannel(CHANNEL_ID)
-      if (existing == null) {
-        val channel = NotificationChannel(
-          CHANNEL_ID,
-          "Eisfach- & Beichtstuhl-Erinnerungen",
-          NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-          description = "Lokale Erinnerungen, wenn ein Impulskauf aufgetaut ist oder der 7-Tage-Realitätscheck ansteht."
-        }
-        manager.createNotificationChannel(channel)
+      val channel = NotificationChannel(
+        CHANNEL_ID,
+        context.getString(R.string.notif_channel_name),
+        NotificationManager.IMPORTANCE_DEFAULT,
+      ).apply {
+        description = context.getString(R.string.notif_channel_desc)
       }
+      manager.createNotificationChannel(channel)
     }
   }
 
@@ -154,8 +151,8 @@ class CoolOffReminderWorker(
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = itemId.toInt(),
-            title = "Aufgetaut: ${item.title}",
-            text = "Die Abkühlzeit ist um. Willst du dafür wirklich noch Lebenszeit eintauschen – oder lieber feiern, dass du es nicht brauchst?",
+            title = applicationContext.getString(R.string.notif_unlock_title, item.title),
+            text = applicationContext.getString(R.string.notif_unlock_body),
           )
         }
       }
@@ -166,14 +163,14 @@ class CoolOffReminderWorker(
           item.isDueForReflection(now + 60_000L)
         ) {
           val prompt = if (item.itemStatus == ItemStatus.BOUGHT) {
-            "Hand aufs Herz nach 7 Tagen: War „${item.title}“ das Geld wert – oder verstaubt es schon?"
+            applicationContext.getString(R.string.notif_reflect_bought, item.title)
           } else {
-            "Nach 7 Tagen ohne „${item.title}“: Vermisst du es überhaupt noch?"
+            applicationContext.getString(R.string.notif_reflect_skipped, item.title)
           }
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = (itemId + 100_000L).toInt(),
-            title = "7-Tage-Realitätscheck",
+            title = applicationContext.getString(R.string.notif_reflect_title),
             text = prompt,
           )
         }

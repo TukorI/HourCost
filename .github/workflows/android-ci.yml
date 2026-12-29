@@ -3,7 +3,7 @@ name: Android CI
 on:
   push:
     branches: [main, master]
-    tags: ['v*']
+    tags: ['v*', '[0-9]*']
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -94,7 +94,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
               echo "::warning::Release-Secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) fehlen. Fuer IzzyOnDroid bitte diese Secrets in den GitHub Repository-Settings anlegen."
             fi
           fi
@@ -115,7 +115,7 @@ jobs:
             gradle :app:assembleRelease
           fi
           mkdir -p release-out
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             APK_NAME="HourCost-${GITHUB_REF_NAME}.apk"
           else
             APK_NAME="HourCost-release.apk"
@@ -135,7 +135,7 @@ jobs:
           path: ${{ steps.build_release.outputs.apk_path }}
 
       - name: Attach signed release APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') && steps.release_secrets.outputs.available == 'true'
+        if: startsWith(github.ref, 'refs/tags/') && steps.release_secrets.outputs.available == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -1,0 +1,16 @@
+HourCost ist dein digitales Eisfach gegen Impulskäufe – komplett offline, ohne Konto und ohne Tracking.
+
+Bevor du beim nächsten „Nur noch heute“-Angebot schwach wirst, stellst du den Wunsch erst mal für 24 Stunden bis 30 Tage kalt. HourCost rechnet jeden Preis in deine echte Arbeits- und Lebenszeit um – auf Wunsch sogar mit dem „brutal ehrlichen“ frei verfügbaren Stundenlohn nach Abzug von Miete, Fixkosten und Pendelzeit.
+
+Funktionen:
+- Echter & frei verfügbarer Stundenlohn-Rechner (€, CHF, $) inkl. Arbeitstage-Umrechnung
+- Live-Eisfach mit Countdown-Ring und flexiblen Abkühlzeiten (24 Std., 48 Std., 72 Std., 7 / 14 / 30 Tage oder frei wählbar)
+- Abo-Falle-Modus: rechnet monatliche Abos direkt auf Jahreskosten und jährliche Lebenszeit hoch
+- Direkt aus Browser & Shopping-Apps teilen (optimiert für Amazon, Geizhals & Idealo)
+- Lokale Erinnerungen nach Ablauf der Abkühlzeit und 7-Tage-Beichtstuhl („Vermisst du es überhaupt?“)
+- Bilanz mit Widerstandsquote, Serie, Suche, Top-Kaufauslöser und Umwelt-Karma
+- Homescreen-Widget mit Schnellzugriff zum Kaltstellen
+- Inkognito-Modus zum Verbergen von Beträgen, Stundenlohn und Arbeitszeit
+- Sparziel-Fortschrittsbalken für echte Wünsche statt Regalfüller
+- Portables JSON-Backup (mit Duplikatschutz) und CSV-Tabellenexport
+- 100 % Open Source, keine Internet-Berechtigung, kein Cloud-Backup, keine Werbung

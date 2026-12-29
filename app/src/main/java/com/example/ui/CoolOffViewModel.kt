@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.CoolOffRepository
 import com.example.data.ImpulseCategory
@@ -30,12 +31,19 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class ArchiveFilter(val label: String) {
-  ALL("Alle"),
-  SKIPPED("Abgewehrt"),
-  BOUGHT("Gekauft"),
+enum class ArchiveFilter(val labelDe: String, val labelEn: String) {
+  ALL("Alle", "All"),
+  SKIPPED("Abgewehrt", "Skipped"),
+  BOUGHT("Gekauft", "Bought");
+
+  val label: String
+    get() = label(Locale.getDefault())
+
+  fun label(locale: Locale = Locale.getDefault()): String =
+    if (locale.language.equals("de", ignoreCase = true)) labelDe else labelEn
 }
 
 data class CategorySummary(
@@ -261,6 +269,7 @@ class CoolOffViewModel(
     cooldownHours: Int,
     note: String,
     sourceUrl: String,
+    isSubscription: Boolean = false,
   ) {
     val trimmedTitle = title.trim()
     if (trimmedTitle.isEmpty() || priceCents <= 0L) return
@@ -277,6 +286,7 @@ class CoolOffViewModel(
       createdAtMillis = now,
       unlockAtMillis = now + safeHours * 3_600_000L,
       status = ItemStatus.COOLING.name,
+      isSubscription = isSubscription,
     )
     viewModelScope.launch {
       val insertedId = repository.addItem(item)
@@ -298,6 +308,7 @@ class CoolOffViewModel(
     newMood: ImpulseMood,
     newSourceUrl: String,
     newNote: String,
+    newIsSubscription: Boolean = item.isSubscription,
   ) {
     val trimmed = newTitle.trim()
     if (trimmed.isEmpty() || newPriceCents <= 0L) return
@@ -310,10 +321,11 @@ class CoolOffViewModel(
           mood = newMood.name,
           sourceUrl = newSourceUrl.trim(),
           note = newNote.trim(),
+          isSubscription = newIsSubscription,
         ),
       )
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Eintrag aktualisiert"))
+      _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_item_updated)))
     }
   }
 
@@ -351,12 +363,12 @@ class CoolOffViewModel(
       repository.saveReflection(item.id, answer)
       val message = when {
         item.itemStatus == ItemStatus.SKIPPED && answer == ReflectionAnswer.NO ->
-          "Na siehste – null vermisst! Konto und Regal danken dir."
+          appContext.getString(R.string.toast_reflect_skipped_no)
         item.itemStatus == ItemStatus.SKIPPED && answer == ReflectionAnswer.YES ->
-          "Notiert – wenn es dich nicht loslässt, darf es in Runde 2."
+          appContext.getString(R.string.toast_reflect_skipped_yes)
         item.itemStatus == ItemStatus.BOUGHT && answer == ReflectionAnswer.YES ->
-          "Stark – ein bewusster Kauf, der sich wirklich lohnt!"
-        else -> "Autsch, aber ehrlich! Lehrgeld für den nächsten Kaufimpuls."
+          appContext.getString(R.string.toast_reflect_bought_yes)
+        else -> appContext.getString(R.string.toast_reflect_bought_no)
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
@@ -405,7 +417,10 @@ class CoolOffViewModel(
       }
       nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Zurück ins Eisfach für $safeHours Std."))
+      val label = CoolOffCalculators.formatCooldownLabel(safeHours)
+      _events.emit(
+        VaultEvent.ShowMessage(appContext.getString(R.string.toast_moved_back_cooling, label)),
+      )
     }
   }
 
@@ -421,7 +436,9 @@ class CoolOffViewModel(
       }
       nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("+$safeExtra Std. extra Eiszeit – sicher ist sicher."))
+      _events.emit(
+        VaultEvent.ShowMessage(appContext.getString(R.string.toast_extended_cooling, safeExtra)),
+      )
     }
   }
 
@@ -430,7 +447,9 @@ class CoolOffViewModel(
       repository.deleteItem(item)
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Aus dem Eisfach gefegt", undoItem = item))
+      _events.emit(
+        VaultEvent.ShowMessage(appContext.getString(R.string.toast_deleted), undoItem = item),
+      )
     }
   }
 
@@ -459,7 +478,7 @@ class CoolOffViewModel(
   fun updateHourlyWage(cents: Long) {
     viewModelScope.launch {
       settingsRepository.updateHourlyWageCents(cents)
-      _events.emit(VaultEvent.ShowMessage("Stundenlohn aktualisiert"))
+      _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_wage_updated)))
     }
   }
 
@@ -479,7 +498,7 @@ class CoolOffViewModel(
     )
     if (freeHourly == null) {
       viewModelScope.launch {
-        _events.emit(VaultEvent.ShowMessage("Bitte Netto > Fixkosten und Wochenstunden prüfen"))
+        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_free_wage_invalid)))
       }
       return
     }
@@ -496,7 +515,9 @@ class CoolOffViewModel(
         freeHourly,
         uiState.value.settings.currencySymbol,
       )
-      _events.emit(VaultEvent.ShowMessage("Freier Stundenlohn gespeichert: $formatted/Std."))
+      _events.emit(
+        VaultEvent.ShowMessage(appContext.getString(R.string.toast_free_wage_saved, formatted)),
+      )
     }
   }
 
@@ -515,9 +536,9 @@ class CoolOffViewModel(
     viewModelScope.launch {
       settingsRepository.updateSavingsGoal(name, targetCents)
       val message = if (name.isBlank() || targetCents <= 0L) {
-        "Sparziel entfernt"
+        appContext.getString(R.string.toast_goal_removed)
       } else {
-        "Sparziel gespeichert"
+        appContext.getString(R.string.toast_goal_saved)
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
@@ -563,7 +584,9 @@ class CoolOffViewModel(
       }
       _events.emit(
         VaultEvent.ShowMessage(
-          if (enabled) "Lokale Erinnerungen aktiviert" else "Erinnerungen pausiert",
+          appContext.getString(
+            if (enabled) R.string.toast_notif_enabled else R.string.toast_notif_paused,
+          ),
         ),
       )
     }
@@ -572,7 +595,7 @@ class CoolOffViewModel(
   fun unlockSupporter() {
     viewModelScope.launch {
       settingsRepository.unlockSupporter()
-      _events.emit(VaultEvent.ShowMessage("Supporter-Extras freigeschaltet – der Entwickler trinkt auf dich!"))
+      _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_supporter_unlocked)))
     }
   }
 
@@ -580,7 +603,7 @@ class CoolOffViewModel(
     val currentSettings = uiState.value.settings
     if (style.requiresSupporter && !currentSettings.isSupporter) {
       viewModelScope.launch {
-        _events.emit(VaultEvent.ShowMessage("Farbpalette gehört zu den Kaffee-Supporter-Extras"))
+        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_theme_locked)))
       }
       return
     }
@@ -644,15 +667,15 @@ class CoolOffViewModel(
         CoolOffWidgetProvider.requestRefresh(appContext)
         val message = when {
           uniqueNewItems.isEmpty() && skippedDuplicates > 0 ->
-            "Alle $skippedDuplicates Einträge waren schon da (keine Duplikate angelegt)"
+            appContext.getString(R.string.toast_import_all_dups, skippedDuplicates)
           skippedDuplicates > 0 ->
-            "${uniqueNewItems.size} importiert ($skippedDuplicates Duplikate übersprungen)"
+            appContext.getString(R.string.toast_import_with_dups, uniqueNewItems.size, skippedDuplicates)
           else ->
-            "${uniqueNewItems.size} Einträge aus Backup importiert"
+            appContext.getString(R.string.toast_import_success, uniqueNewItems.size)
         }
         _events.emit(VaultEvent.ShowMessage(message))
       }.onFailure {
-        _events.emit(VaultEvent.ShowMessage("Backup-Datei konnte nicht gelesen werden"))
+        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_backup_unreadable)))
       }
     }
   }

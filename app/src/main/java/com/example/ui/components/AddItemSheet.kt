@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.rounded.AcUnit
@@ -31,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -43,10 +47,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.ImpulseCategory
 import com.example.data.ImpulseMood
 import com.example.data.UserSettings
@@ -54,8 +62,10 @@ import com.example.domain.CoolOffCalculators
 import com.example.domain.SatireCopy
 import com.example.domain.SharedPurchaseDraft
 import com.example.ui.theme.MonoLargeStyle
+import java.util.Locale
 
-private val cooldownOptions = listOf(24, 48, 72, 168)
+private val cooldownOptions = listOf(24, 48, 72, 168, 336, 720)
+private const val MAX_ITEM_CENTS = 100_000_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,17 +82,25 @@ fun AddItemSheet(
     cooldownHours: Int,
     note: String,
     sourceUrl: String,
+    isSubscription: Boolean,
   ) -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var title by rememberSaveable { mutableStateOf(initialDraft?.title ?: "") }
   var priceInput by rememberSaveable { mutableStateOf(initialDraft?.priceInput ?: "") }
+  var isSubscription by rememberSaveable { mutableStateOf(false) }
   var sourceUrl by rememberSaveable { mutableStateOf(initialDraft?.url ?: "") }
   var note by rememberSaveable { mutableStateOf("") }
   var category by rememberSaveable { mutableStateOf(ImpulseCategory.TECH) }
   var mood by rememberSaveable { mutableStateOf(ImpulseMood.ANGEBOT) }
   var cooldownHours by rememberSaveable(settings.defaultCooldownHours) {
     mutableIntStateOf(settings.defaultCooldownHours)
+  }
+  var useCustomDays by rememberSaveable(settings.defaultCooldownHours) {
+    mutableStateOf(settings.defaultCooldownHours !in cooldownOptions)
+  }
+  var customDaysInput by rememberSaveable(settings.defaultCooldownHours) {
+    mutableStateOf((settings.defaultCooldownHours / 24).coerceIn(1, 30).toString())
   }
   var appliedDraftNonce by rememberSaveable { mutableIntStateOf(draftNonce) }
 
@@ -97,8 +115,30 @@ fun AddItemSheet(
     }
   }
 
-  val parsedCents = remember(priceInput) { CoolOffCalculators.parsePriceToCents(priceInput) }
-  val isValid = title.trim().isNotEmpty() && parsedCents != null && parsedCents > 0L
+  val parsedInputCents = remember(priceInput) { CoolOffCalculators.parsePriceToCents(priceInput) }
+  val effectiveCents = remember(parsedInputCents, isSubscription) {
+    val raw = parsedInputCents ?: return@remember null
+    if (raw <= 0L) return@remember null
+    val total = if (isSubscription) raw * 12L else raw
+    total.takeIf { it in 1L..MAX_ITEM_CENTS }
+  }
+  val customDaysValid = remember(customDaysInput) {
+    customDaysInput.trim().toIntOrNull()?.takeIf { it in 1..30 }
+  }
+  val effectiveCooldownHours = if (useCustomDays) {
+    customDaysValid?.times(24)
+  } else {
+    cooldownHours
+  }
+  val isValid = title.trim().isNotEmpty() &&
+    effectiveCents != null &&
+    effectiveCooldownHours != null
+
+  val decimalHint = if (Locale.getDefault().language.equals("de", ignoreCase = true)) {
+    if (isSubscription) "14,99" else "129,90"
+  } else {
+    if (isSubscription) "14.99" else "129.90"
+  }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -120,12 +160,12 @@ fun AddItemSheet(
       ) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "Impuls kaltstellen",
+            text = stringResource(R.string.add_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
           )
           Text(
-            text = "Erst ab ins Eisfach, bevor dein Kontostand wieder weint.",
+            text = stringResource(R.string.add_subtitle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -133,7 +173,7 @@ fun AddItemSheet(
         IconButton(onClick = onDismiss) {
           Icon(
             imageVector = Icons.Rounded.Close,
-            contentDescription = "Schließen",
+            contentDescription = stringResource(R.string.action_close),
             modifier = Modifier.size(22.dp),
           )
         }
@@ -143,8 +183,8 @@ fun AddItemSheet(
       OutlinedTextField(
         value = title,
         onValueChange = { title = it },
-        label = { Text("Welches „Must-have“ lockt gerade?") },
-        placeholder = { Text("z. B. 140-€-Thermobecher, Profi-Mixer, Sneaker Nr. 9 …") },
+        label = { Text(stringResource(R.string.add_field_title_label)) },
+        placeholder = { Text(stringResource(R.string.add_field_title_placeholder)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier
@@ -156,8 +196,15 @@ fun AddItemSheet(
       OutlinedTextField(
         value = priceInput,
         onValueChange = { priceInput = it },
-        label = { Text("Preis (${settings.currencySymbol})") },
-        placeholder = { Text("129,90") },
+        label = {
+          Text(
+            stringResource(
+              if (isSubscription) R.string.add_field_price_sub_label else R.string.add_field_price_label,
+              settings.currencySymbol,
+            ),
+          )
+        },
+        placeholder = { Text(decimalHint) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier
@@ -165,8 +212,65 @@ fun AddItemSheet(
           .testTag("add_price_input"),
       )
 
-      AnimatedVisibility(visible = parsedCents != null && parsedCents > 0L) {
-        val cents = parsedCents ?: 0L
+      Spacer(modifier = Modifier.height(10.dp))
+      Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSubscription) {
+          MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+        } else {
+          MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        },
+        border = BorderStroke(
+          width = 1.dp,
+          color = if (isSubscription) {
+            MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)
+          } else {
+            MaterialTheme.colorScheme.outlineVariant
+          },
+        ),
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(14.dp))
+          .clickable { isSubscription = !isSubscription },
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Autorenew,
+            contentDescription = null,
+            tint = if (isSubscription) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(modifier = Modifier.width(10.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.add_sub_toggle_title),
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = stringResource(R.string.add_sub_toggle_sub),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          Spacer(modifier = Modifier.width(8.dp))
+          Switch(
+            checked = isSubscription,
+            onCheckedChange = { isSubscription = it },
+            modifier = Modifier.testTag("add_subscription_switch"),
+          )
+        }
+      }
+
+      AnimatedVisibility(visible = effectiveCents != null) {
+        val cents = effectiveCents ?: 0L
+        val monthlyCents = parsedInputCents ?: 0L
         val workMinutes = CoolOffCalculators.workMinutesFor(cents, settings.hourlyWageCents)
         Surface(
           modifier = Modifier
@@ -187,6 +291,19 @@ fun AddItemSheet(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column {
+              if (isSubscription && monthlyCents > 0L) {
+                Text(
+                  text = stringResource(
+                    R.string.add_sub_annual_preview,
+                    CoolOffCalculators.formatMoney(cents, settings.currencySymbol),
+                    CoolOffCalculators.formatMoney(monthlyCents, settings.currencySymbol),
+                  ),
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+              }
               Text(
                 text = CoolOffCalculators.formatWorkTime(cents, settings.hourlyWageCents),
                 style = MonoLargeStyle,
@@ -198,13 +315,17 @@ fun AddItemSheet(
                 8.0
               }
               Text(
-                text = "${CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents, hoursPerWorkDay)} bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std.",
+                text = stringResource(
+                  R.string.add_work_days_line,
+                  CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents, hoursPerWorkDay),
+                  CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
               )
               Spacer(modifier = Modifier.height(3.dp))
               Text(
-                text = SatireCopy.workTimeRoast(workMinutes),
+                text = SatireCopy.workTimeRoast(workMinutes, isSubscription = isSubscription),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
@@ -215,7 +336,7 @@ fun AddItemSheet(
 
       Spacer(modifier = Modifier.height(18.dp))
       Text(
-        text = "Wie lange soll das Dopamin abkühlen?",
+        text = stringResource(R.string.add_cooldown_heading),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -228,17 +349,48 @@ fun AddItemSheet(
       ) {
         cooldownOptions.forEach { hours ->
           FilterChip(
-            selected = cooldownHours == hours,
-            onClick = { cooldownHours = hours },
+            selected = !useCustomDays && cooldownHours == hours,
+            onClick = {
+              useCustomDays = false
+              cooldownHours = hours
+            },
             label = { Text(CoolOffCalculators.formatCooldownLabel(hours)) },
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier
+              .heightIn(min = 48.dp)
+              .testTag("cooldown_preset_$hours"),
           )
         }
+        FilterChip(
+          selected = useCustomDays,
+          onClick = { useCustomDays = true },
+          label = { Text(stringResource(R.string.add_custom_days_chip)) },
+          modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag("cooldown_custom_chip"),
+        )
+      }
+
+      AnimatedVisibility(visible = useCustomDays) {
+        OutlinedTextField(
+          value = customDaysInput,
+          onValueChange = { input ->
+            customDaysInput = input.filter { it.isDigit() }.take(2)
+          },
+          label = { Text(stringResource(R.string.add_custom_days_label)) },
+          placeholder = { Text("10") },
+          isError = customDaysValid == null,
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .testTag("add_custom_days_input"),
+        )
       }
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
-        text = "Welcher Konsum-Teufel flüstert dir gerade ins Ohr?",
+        text = stringResource(R.string.add_mood_heading),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -267,7 +419,7 @@ fun AddItemSheet(
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
-        text = "Kategorie",
+        text = stringResource(R.string.add_category_heading),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -299,7 +451,7 @@ fun AddItemSheet(
       OutlinedTextField(
         value = sourceUrl,
         onValueChange = { sourceUrl = it },
-        label = { Text("Link (optional)") },
+        label = { Text(stringResource(R.string.add_link_label)) },
         leadingIcon = {
           Icon(
             imageVector = Icons.Outlined.Link,
@@ -316,18 +468,20 @@ fun AddItemSheet(
       OutlinedTextField(
         value = note,
         onValueChange = { note = it },
-        label = { Text("Notiz an dein vernünftigeres Zukunfts-Ich (optional)") },
-        placeholder = { Text("z. B. Löst das ein echtes Problem oder nur Langeweile?") },
+        label = { Text(stringResource(R.string.add_note_label)) },
+        placeholder = { Text(stringResource(R.string.add_note_placeholder)) },
         maxLines = 3,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth(),
       )
 
       Spacer(modifier = Modifier.height(20.dp))
+      val ctaDuration = CoolOffCalculators.formatCooldownLabel(effectiveCooldownHours ?: cooldownHours)
       Button(
         onClick = {
-          val cents = parsedCents ?: return@Button
-          onConfirm(title, cents, category, mood, cooldownHours, note, sourceUrl)
+          val cents = effectiveCents ?: return@Button
+          val hours = effectiveCooldownHours ?: return@Button
+          onConfirm(title, cents, category, mood, hours, note, sourceUrl, isSubscription)
         },
         enabled = isValid,
         modifier = Modifier
@@ -341,7 +495,7 @@ fun AddItemSheet(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Für ${CoolOffCalculators.formatCooldownLabel(cooldownHours)} kaltstellen")
+        Text(stringResource(R.string.add_confirm_cta, ctaDuration))
       }
     }
   }

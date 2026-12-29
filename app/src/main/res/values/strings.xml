@@ -1,7 +1,255 @@
 <resources>
     <string name="app_name">HourCost</string>
-    <string name="widget_label">HourCost Eisfach</string>
-    <string name="widget_eyebrow">GERETTET</string>
-    <string name="widget_park_cta">+ Kaltstellen</string>
-    <string name="widget_description">Zeigt dein vor Spontankäufen gerettetes Geld und stellt neue Impulse direkt kalt.</string>
+
+    <!-- Widget -->
+    <string name="widget_label">HourCost Freezer</string>
+    <string name="widget_eyebrow">RESCUED</string>
+    <string name="widget_default_saved">0.00 €</string>
+    <string name="widget_park_cta">+ Put on ice</string>
+    <string name="widget_description">Shows money rescued from impulse buys and lets you chill new temptations right away.</string>
+    <string name="widget_empty_status">Freezer empty · Suspiciously sensible</string>
+    <string name="widget_status_ready_and_cooling">%1$d thawed · %2$d on ice</string>
+    <string name="widget_status_ready_only">%1$d thawed · Your verdict</string>
+    <string name="widget_status_cooling_only">%1$d on ice</string>
+
+    <!-- Navigation & common -->
+    <string name="nav_vault">Freezer</string>
+    <string name="nav_archive">Stats</string>
+    <string name="nav_settings">Calculator</string>
+    <string name="fab_chill">Put on ice</string>
+    <string name="cd_chill_impulse">Put impulse on ice</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="badge_supporter">SUPPORTER</string>
+    <string name="badge_extra">EXTRA</string>
+    <string name="badge_sub_year">SUB/YR</string>
+
+    <!-- Vault screen & Hero -->
+    <string name="cd_show_amounts">Show amounts</string>
+    <string name="cd_hide_amounts">Hide amounts</string>
+    <string name="hero_eyebrow">RESCUED FROM IMPULSE</string>
+    <string name="cd_adjust_wage">Adjust hourly wage</string>
+    <string name="hero_metric_cooling">On ice</string>
+    <string name="hero_metric_resistance">Willpower</string>
+    <string name="hero_streak_format">%1$d%% · %2$d× streak</string>
+    <string name="hero_rate_format">%1$d %%</string>
+    <string name="hero_real_goal">Real goal: %1$s</string>
+    <string name="section_reflection">7-day confessional (%1$d)</string>
+    <string name="section_ready">Thawed · Your verdict (%1$d)</string>
+    <string name="section_cooling">On ice (%1$d)</string>
+
+    <!-- Setup wage banner -->
+    <string name="setup_wage_title">What is your hour really worth?</string>
+    <string name="setup_wage_body">Currently %1$s/h. Subtract rent &amp; commute — suddenly every “deal” hurts honestly.</string>
+    <string name="setup_wage_cta">Set up</string>
+    <string name="cd_dismiss_hint">Dismiss hint</string>
+
+    <!-- Cards -->
+    <string name="ready_badge">THAWED · TIME TO DECIDE</string>
+    <string name="ready_work_mood">%1$s of life · %2$s</string>
+    <string name="ready_prompt">The initial hype faded. Still “absolutely essential”?</string>
+    <string name="action_skip">Skip it</string>
+    <string name="action_buy">Buy it</string>
+    <string name="cooling_work_badge">= %1$s of your life</string>
+    <string name="cooling_work_badge_sub">= %1$s / year</string>
+
+    <!-- Empty Vault Hero -->
+    <string name="empty_eyebrow">REALITY CHECK</string>
+    <string name="empty_example_sub">at %1$s/h — for one “Need it right now!” item</string>
+    <string name="empty_title">Your freezer is empty (suspiciously sensible)</string>
+    <string name="empty_body">Put impulse buys on ice instead of hammering “Buy now”. After 72 hours, almost every “must-have” looks surprisingly skippable.</string>
+    <string name="empty_step_1">1. Put on ice</string>
+    <string name="empty_step_2">2. Cool off</string>
+    <string name="empty_step_3">3. Wake up</string>
+    <string name="empty_cta">Put first impulse on ice</string>
+    <string name="empty_pro_tip">Pro tip: Share product links from Amazon, Geizhals, Idealo, or your browser straight via “Share → HourCost”.</string>
+
+    <!-- 7-Day Reflection Card -->
+    <string name="reflection_badge">7-DAY REALITY CHECK</string>
+    <string name="reflection_q_bought">Be honest: Was “%1$s” worth your life time — or already gathering dust?</string>
+    <string name="reflection_q_skipped">Be honest: After 7 days without “%1$s”, do you even miss it?</string>
+    <string name="reflection_yes_bought">Worth it</string>
+    <string name="reflection_no_bought">Regret it</string>
+    <string name="reflection_yes_skipped">A little</string>
+    <string name="reflection_no_skipped">Not at all</string>
+
+    <!-- Add Item Sheet -->
+    <string name="add_title">Put impulse on ice</string>
+    <string name="add_subtitle">Chill it first before your bank account starts crying again.</string>
+    <string name="add_field_title_label">Which “must-have” is tempting you?</string>
+    <string name="add_field_title_placeholder">e.g. $140 tumbler, pro blender, sneaker #9 …</string>
+    <string name="add_field_price_label">Price (%1$s)</string>
+    <string name="add_field_price_sub_label">Monthly price (%1$s/mo)</string>
+    <string name="add_sub_toggle_title">Subscription trap (monthly)</string>
+    <string name="add_sub_toggle_sub">Calculates annual cost (×12) &amp; yearly life hours</string>
+    <string name="add_sub_annual_preview">%1$s / year (= %2$s/mo × 12)</string>
+    <string name="add_work_days_line">%1$s at %2$s/h</string>
+    <string name="add_cooldown_heading">How long should the dopamine cool down?</string>
+    <string name="add_custom_days_chip">Custom</string>
+    <string name="add_custom_days_label">Custom days (1–30)</string>
+    <string name="add_mood_heading">Which consumer gremlin is whispering to you?</string>
+    <string name="add_category_heading">Category</string>
+    <string name="add_link_label">Link (optional)</string>
+    <string name="add_note_label">Note to your wiser future self (optional)</string>
+    <string name="add_note_placeholder">e.g. Does this solve a real problem or just boredom?</string>
+    <string name="add_confirm_cta">Put on ice for %1$s</string>
+
+    <!-- Item Detail Sheet -->
+    <string name="cd_edit_item">Edit item</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="detail_edit_heading">Edit entry</string>
+    <string name="detail_field_title">Title</string>
+    <string name="detail_field_note">Note</string>
+    <string name="detail_field_trigger">Trigger</string>
+    <string name="detail_ring_thawed">THAWED</string>
+    <string name="detail_ring_ice">ON ICE</string>
+    <string name="detail_ring_saved">RESCUED</string>
+    <string name="detail_ring_bought">BOUGHT</string>
+    <string name="detail_sub_breakdown">Subscription: %1$s/mo × 12 = %2$s/year</string>
+    <string name="detail_life_time">= %1$s of life%2$s</string>
+    <string name="detail_life_time_sub">= %1$s of life / year%2$s</string>
+    <string name="detail_note_heading">Message from your impulse moment</string>
+    <string name="detail_note_quoted">“%1$s”</string>
+    <string name="detail_open_link">Open temptation (link)</string>
+    <string name="detail_skip_cta">Stay sensible &amp; save</string>
+    <string name="detail_extend_cta">+24h ice</string>
+    <string name="detail_rechill_cta">Back on ice for 24h</string>
+    <string name="early_buy_title">Hold on! Not thawed yet!</string>
+    <string name="early_buy_body">“%1$s” still has %2$s left on ice and costs %3$s of your life. Sure you want to cave in already?</string>
+    <string name="early_buy_confirm">Yes, I cave</string>
+    <string name="early_buy_dismiss">Back in the freezer</string>
+
+    <!-- Archive Screen -->
+    <string name="archive_title">Your Stats</string>
+    <string name="archive_stat_saved">Rescued</string>
+    <string name="archive_stat_saved_sub">%1$d wins · %2$s</string>
+    <string name="archive_stat_bought">Bought</string>
+    <string name="archive_stat_bought_sub">%1$d× caved in</string>
+    <string name="archive_reflection_summary">Confessional tally: %1$d× never missed · %2$d× regretted</string>
+    <string name="archive_top_trigger">Your final boss: %1$s – %2$s</string>
+    <string name="archive_search_placeholder">Search wins &amp; regrets …</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="archive_empty_search_title">No matches for “%1$s”</string>
+    <string name="archive_empty_search_body">Either you never wanted it — or successfully repressed it.</string>
+    <string name="archive_empty_title">No verdicts yet.</string>
+    <string name="archive_empty_body">Once your first impulse thaws, your hall of fame starts here.</string>
+    <string name="archive_cat_title">Where your money almost went</string>
+    <string name="archive_cat_locked">Uncover your priciest impulse category.</string>
+    <string name="archive_cat_unlock">Unlock</string>
+    <string name="archive_cat_saved">Saved: %1$s</string>
+    <string name="archive_cat_bought_suffix"> · Bought: %1$s</string>
+    <string name="archive_tag_not_missed">Never missed</string>
+    <string name="archive_tag_missed">Missed a bit</string>
+    <string name="archive_tag_worth_it">Worth it</string>
+    <string name="archive_tag_regret">Classic regret</string>
+    <string name="cd_skipped">Skipped</string>
+    <string name="cd_bought">Bought</string>
+    <string name="eco_title">Eco &amp; Anti-Consumer Karma</string>
+    <string name="eco_empty">0 impulse buys resisted so far. Beat your first plastic wonder in the freezer to start tracking CO₂ &amp; packaging saved.</string>
+    <string name="eco_body">Skipping %1$d impulse buys saved the planet approx. %2$d kg CO₂ and %3$d g of packaging plastic (and kept your shelves clutter-free).</string>
+    <string name="trophy_minimalist">Minimalist</string>
+    <string name="trophy_dopamine_boss">Dopamine Boss</string>
+    <string name="trophy_ad_immune">Ad-Immune</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Calculator &amp; Freezer</string>
+    <string name="settings_wage_free_title">Disposable hourly wage (brutally honest)</string>
+    <string name="settings_wage_direct_title">Your life-time exchange rate</string>
+    <string name="settings_wage_example">100 %1$s currently cost you %2$s of your finite life time.</string>
+    <string name="settings_direct_wage_label">Direct rate / h (%1$s)</string>
+    <string name="settings_set_cta">Apply</string>
+    <string name="settings_honest_title">The brutally honest hourly wage</string>
+    <string name="settings_honest_body">Subtracts rent, bills &amp; contracts and counts your commute as work time. Suddenly every “30% off deal” loses its magic.</string>
+    <string name="settings_net_label">Monthly net</string>
+    <string name="settings_fixed_label">Fixed costs/mo</string>
+    <string name="settings_weekly_hours_label">Hrs/wk</string>
+    <string name="settings_commute_label">Commute min/d</string>
+    <string name="settings_work_days_label">Days/wk</string>
+    <string name="settings_free_preview">Preview: %1$s/h free → 120 %2$s = %3$s</string>
+    <string name="settings_apply_honest_cta">Use honest hourly rate</string>
+    <string name="settings_notif_title">Local reminders</string>
+    <string name="settings_notif_body">Alerts you when an item thaws or when the 7-day reality check is due.</string>
+    <string name="settings_notif_missing_perm">Android permission missing — tap switch to enable reminders.</string>
+    <string name="settings_incognito_title">Incognito mode</string>
+    <string name="settings_incognito_body">Hides amounts, wage &amp; work hours in public and on the widget.</string>
+    <string name="settings_default_cooldown">Default cooling duration</string>
+    <string name="settings_currency">Currency</string>
+    <string name="settings_goal_title">Save for what matters (Goal)</string>
+    <string name="settings_goal_body">Every skipped impulse visibly fills your real goal instead of another shelf-filler.</string>
+    <string name="settings_goal_name_label">Your real goal</string>
+    <string name="settings_goal_name_placeholder">e.g. Vacation, emergency fund, freedom</string>
+    <string name="settings_goal_target_label">Target amount (%1$s)</string>
+    <string name="settings_goal_save_cta">Save goal</string>
+    <string name="settings_data_title">Your data belongs to you</string>
+    <string name="settings_data_body">100% offline, no account, no tracking, no subscription nonsense. Back up or export your freezer anytime as JSON or CSV.</string>
+    <string name="settings_export_json">JSON Backup</string>
+    <string name="settings_import_json">Import</string>
+    <string name="settings_export_csv">Export table as CSV</string>
+
+    <!-- Supporter Card -->
+    <string name="supporter_title">Coffee Donation &amp; Supporter</string>
+    <string name="supporter_badge_unlocked">SUPPORTER</string>
+    <string name="supporter_badge_foss">100% FOSS</string>
+    <string name="supporter_coffee_heading">☕ The Developer Coffee Math</string>
+    <string name="supporter_saved_row">Rescued from impulse buys so far:</string>
+    <string name="supporter_coffee_row">1 coffee for the developer:</string>
+    <string name="supporter_net_profit">Your net profit:</string>
+    <string name="supporter_until_profit">Left until break-even:</string>
+    <string name="supporter_zero_pitch">1 hot coffee costs %1$s (%2$s of your work time). If HourCost saves you from even one single 35 %3$s regret buy, your ROI is already +900%%.</string>
+    <string name="supporter_quote">“Anti-consumerism applies to overpriced plastic gadgets and fast fashion — unfortunately, software developers run strictly on caffeine.”</string>
+    <string name="supporter_palette_heading">Freezer color palette</string>
+    <string name="cd_theme_active">Active</string>
+    <string name="cd_theme_locked">Supporter theme</string>
+    <string name="supporter_donate_cta">Buy a coffee (%1$s)</string>
+    <string name="supporter_honor_cta">Honor-system unlock (trust-based)</string>
+    <string name="supporter_thank_you">Thank you! All 4 color palettes &amp; category analytics are permanently unlocked.</string>
+
+    <!-- Toasts & Validation -->
+    <string name="toast_item_updated">Entry updated</string>
+    <string name="toast_reflect_skipped_no">Told you — not missed at all! Your wallet and shelves thank you.</string>
+    <string name="toast_reflect_skipped_yes">Noted — if it still won\'t let go, it deserves round 2.</string>
+    <string name="toast_reflect_bought_yes">Nice — a conscious purchase that truly paid off!</string>
+    <string name="toast_reflect_bought_no">Ouch, but honest! Tuition fee for the next impulse.</string>
+    <string name="toast_moved_back_cooling">Back on ice for %1$s</string>
+    <string name="toast_extended_cooling">+%1$dh extra ice time — better safe than sorry.</string>
+    <string name="toast_deleted">Swept out of the freezer</string>
+    <string name="toast_wage_updated">Hourly wage updated</string>
+    <string name="toast_free_wage_invalid">Please check monthly net &gt; fixed costs and weekly hours</string>
+    <string name="toast_free_wage_saved">Disposable hourly wage saved: %1$s/h</string>
+    <string name="toast_goal_saved">Savings goal saved</string>
+    <string name="toast_goal_removed">Savings goal removed</string>
+    <string name="toast_notif_enabled">Local reminders enabled</string>
+    <string name="toast_notif_paused">Reminders paused</string>
+    <string name="toast_notif_denied">Notification permission was denied</string>
+    <string name="toast_supporter_unlocked">Supporter extras unlocked — the developer raises a mug to you!</string>
+    <string name="toast_theme_locked">Color palette is part of the Coffee Supporter extras</string>
+    <string name="toast_browser_failed">Could not open browser</string>
+    <string name="toast_csv_saved">CSV export saved</string>
+    <string name="toast_csv_failed">CSV export failed</string>
+    <string name="toast_json_saved">JSON backup saved</string>
+    <string name="toast_json_failed">JSON export failed</string>
+    <string name="toast_import_failed">Import failed</string>
+    <string name="toast_backup_unreadable">Could not read backup file</string>
+    <string name="toast_import_all_dups">All %1$d entries already existed (no duplicates created)</string>
+    <string name="toast_import_with_dups">%1$d imported (%2$d duplicates skipped)</string>
+    <string name="toast_import_success">%1$d entries imported from backup</string>
+    <string name="toast_invalid_wage">Please enter a valid hourly wage of at least 1 %1$s</string>
+    <string name="toast_invalid_net_hours">Please check monthly net and weekly hours (1–168)</string>
+    <string name="toast_invalid_fixed">Please enter valid fixed costs</string>
+    <string name="toast_invalid_commute">Please enter commute time between 0 and 360 min/day</string>
+    <string name="toast_invalid_days">Please enter work days per week (1–7)</string>
+    <string name="toast_invalid_goal_amount">Please enter a valid target amount</string>
+    <string name="toast_invalid_goal_positive">Please enter a target amount greater than 0 %1$s</string>
+    <string name="toast_invalid_goal_name">Please also enter a name for your savings goal</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Freezer &amp; Confessional Reminders</string>
+    <string name="notif_channel_desc">Local reminders when an impulse buy has thawed or when the 7-day reality check is due.</string>
+    <string name="notif_unlock_title">Thawed: %1$s</string>
+    <string name="notif_unlock_body">Cooling time is up. Still want to trade your life hours for it — or celebrate skipping it?</string>
+    <string name="notif_reflect_title">7-day reality check</string>
+    <string name="notif_reflect_bought">Be honest after 7 days: Was “%1$s” worth the money — or already gathering dust?</string>
+    <string name="notif_reflect_skipped">After 7 days without “%1$s”: Do you even miss it?</string>
 </resources>

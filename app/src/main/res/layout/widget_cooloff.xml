@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:maxLines="1"
-            android:text="0,00 €"
+            android:text="@string/widget_default_saved"
             android:textColor="#F8FAFC"
             android:textSize="26sp"
             android:textStyle="bold" />
@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:maxLines="1"
-            android:text="Eisfach leer · Sehr vernünftig"
+            android:text="@string/widget_empty_status"
             android:textColor="#94A3B8"
             android:textSize="12sp" />
     </LinearLayout>

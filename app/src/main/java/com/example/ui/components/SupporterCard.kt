@@ -35,11 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
 import com.example.domain.SupporterConfig
@@ -55,6 +58,7 @@ fun SupporterSettingsCard(
   onShowToast: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val context = LocalContext.current
   val uriHandler = LocalUriHandler.current
 
   val coffeePriceCents = 350L
@@ -94,9 +98,12 @@ fun SupporterSettingsCard(
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.weight(1f),
+        ) {
           Icon(
             imageVector = if (settings.isSupporter) Icons.Rounded.Verified else Icons.Outlined.Coffee,
             contentDescription = null,
@@ -105,9 +112,11 @@ fun SupporterSettingsCard(
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(
-            text = "Kaffee-Spende & Supporter",
+            text = stringResource(R.string.supporter_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
           )
         }
         Surface(
@@ -119,13 +128,17 @@ fun SupporterSettingsCard(
           },
         ) {
           Text(
-            text = if (settings.isSupporter) "KOFFEIN-SPENDER" else "100 % FOSS",
+            text = stringResource(
+              if (settings.isSupporter) R.string.supporter_badge_unlocked else R.string.supporter_badge_foss,
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = if (settings.isSupporter) {
               MaterialTheme.colorScheme.onTertiaryContainer
             } else {
               MaterialTheme.colorScheme.onSurfaceVariant
             },
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
           )
         }
@@ -133,7 +146,6 @@ fun SupporterSettingsCard(
 
       Spacer(modifier = Modifier.height(10.dp))
 
-      // Witty Satirical Coffee Calculation Card
       Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
@@ -142,7 +154,7 @@ fun SupporterSettingsCard(
       ) {
         Column(modifier = Modifier.padding(14.dp)) {
           Text(
-            text = "☕ Die Entwickler-Kaffee-Rechnung",
+            text = stringResource(R.string.supporter_coffee_heading),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -155,7 +167,7 @@ fun SupporterSettingsCard(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = "Bisher vor Schrottkäufen bewahrt:",
+                text = stringResource(R.string.supporter_saved_row),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -171,7 +183,7 @@ fun SupporterSettingsCard(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = "1 Kaffee für den Entwickler:",
+                text = stringResource(R.string.supporter_coffee_row),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -194,7 +206,9 @@ fun SupporterSettingsCard(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = if (netGainCents >= 0L) "Dein Netto-Gewinn:" else "Noch bis zum Plus:",
+                text = stringResource(
+                  if (netGainCents >= 0L) R.string.supporter_net_profit else R.string.supporter_until_profit,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -218,7 +232,12 @@ fun SupporterSettingsCard(
             }
           } else {
             Text(
-              text = "1 Heißgetränk kostet $coffeePriceFormatted (entspricht $coffeeWorkTime deiner Arbeitszeit). Wenn dich die App vor auch nur einem einzigen 35-${settings.currencySymbol}-Fehlkauf schützt, liegt dein ROI schon bei +900 %.",
+              text = stringResource(
+                R.string.supporter_zero_pitch,
+                coffeePriceFormatted,
+                coffeeWorkTime,
+                settings.currencySymbol,
+              ),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -226,7 +245,7 @@ fun SupporterSettingsCard(
 
           Spacer(modifier = Modifier.height(8.dp))
           Text(
-            text = "„Konsumkritik gilt für überteuerte Plastik-Gadgets und Fast Fashion – aber Software-Entwickler laufen leider rein biochemisch auf Koffein.“",
+            text = stringResource(R.string.supporter_quote),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
           )
@@ -235,7 +254,7 @@ fun SupporterSettingsCard(
 
       Spacer(modifier = Modifier.height(14.dp))
       Text(
-        text = "Eisfach-Farbpalette",
+        text = stringResource(R.string.supporter_palette_heading),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
@@ -282,14 +301,14 @@ fun SupporterSettingsCard(
                 if (selected) {
                   Icon(
                     imageVector = Icons.Rounded.Check,
-                    contentDescription = "Aktiv",
+                    contentDescription = stringResource(R.string.cd_theme_active),
                     tint = Color.White,
                     modifier = Modifier.size(13.dp),
                   )
                 } else if (locked) {
                   Icon(
                     imageVector = Icons.Outlined.Lock,
-                    contentDescription = "Supporter-Design",
+                    contentDescription = stringResource(R.string.cd_theme_locked),
                     tint = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.size(11.dp),
                   )
@@ -312,7 +331,7 @@ fun SupporterSettingsCard(
       Button(
         onClick = {
           runCatching { uriHandler.openUri(SupporterConfig.BUY_ME_A_COFFEE_URL) }
-            .onFailure { onShowToast("Browser konnte nicht geöffnet werden") }
+            .onFailure { onShowToast(context.getString(R.string.toast_browser_failed)) }
         },
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier
@@ -326,7 +345,7 @@ fun SupporterSettingsCard(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Kaffee spendieren ($coffeePriceFormatted)")
+        Text(stringResource(R.string.supporter_donate_cta, coffeePriceFormatted))
       }
 
       if (!settings.isSupporter) {
@@ -345,12 +364,12 @@ fun SupporterSettingsCard(
             modifier = Modifier.size(17.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Ehrenkodex-Freischaltung (Vertrauensbasis)")
+          Text(stringResource(R.string.supporter_honor_cta))
         }
       } else {
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-          text = "Danke! Alle 4 Farbpaletten & die Kategorie-Analyse sind dauerhaft freigeschaltet.",
+          text = stringResource(R.string.supporter_thank_you),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.tertiary,
         )

@@ -46,9 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
@@ -77,7 +79,7 @@ fun ArchiveScreen(
   ) {
     item(key = "archive_header") {
       Text(
-        text = "Deine Bilanz",
+        text = stringResource(R.string.archive_title),
         style = MaterialTheme.typography.headlineLarge,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
@@ -101,24 +103,31 @@ fun ArchiveScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             SummaryStatTile(
-              label = "Abgewehrt",
+              label = stringResource(R.string.archive_stat_saved),
               value = CoolOffCalculators.formatMoneyWholeDiscreet(
                 uiState.totalSavedCents,
                 uiState.settings.currencySymbol,
                 uiState.settings.discreetMode,
               ),
-              sub = "${uiState.skippedItems.size} Siege · ${CoolOffCalculators.formatWorkHoursCompactDiscreet(uiState.totalSavedMinutes, uiState.settings.discreetMode)}",
+              sub = stringResource(
+                R.string.archive_stat_saved_sub,
+                uiState.skippedItems.size,
+                CoolOffCalculators.formatWorkHoursCompactDiscreet(
+                  uiState.totalSavedMinutes,
+                  uiState.settings.discreetMode,
+                ),
+              ),
               accent = MaterialTheme.colorScheme.tertiary,
               modifier = Modifier.weight(1f),
             )
             SummaryStatTile(
-              label = "Gegönnt",
+              label = stringResource(R.string.archive_stat_bought),
               value = CoolOffCalculators.formatMoneyWholeDiscreet(
                 uiState.totalBoughtCents,
                 uiState.settings.currencySymbol,
                 uiState.settings.discreetMode,
               ),
-              sub = "${uiState.boughtItems.size}× nachgegeben",
+              sub = stringResource(R.string.archive_stat_bought_sub, uiState.boughtItems.size),
               accent = MaterialTheme.colorScheme.primary,
               modifier = Modifier.weight(1f),
             )
@@ -127,7 +136,11 @@ fun ArchiveScreen(
           if (uiState.gladlySkippedCount > 0 || uiState.regretCount > 0) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-              text = "Beichtstuhl-Bilanz: ${uiState.gladlySkippedCount}× gar nicht vermisst · ${uiState.regretCount}× als Fehlkauf entlarvt",
+              text = stringResource(
+                R.string.archive_reflection_summary,
+                uiState.gladlySkippedCount,
+                uiState.regretCount,
+              ),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -152,7 +165,7 @@ fun ArchiveScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                  text = "Dein Endgegner: ${mood.label} – ${mood.hint}",
+                  text = stringResource(R.string.archive_top_trigger, mood.label, mood.hint),
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -190,7 +203,7 @@ fun ArchiveScreen(
         OutlinedTextField(
           value = uiState.archiveSearchQuery,
           onValueChange = onSearchQueryChange,
-          placeholder = { Text("Siege & Fehlkäufe durchsuchen …") },
+          placeholder = { Text(stringResource(R.string.archive_search_placeholder)) },
           singleLine = true,
           leadingIcon = {
             Icon(
@@ -204,7 +217,7 @@ fun ArchiveScreen(
               IconButton(onClick = { onSearchQueryChange("") }) {
                 Icon(
                   imageVector = Icons.Outlined.Close,
-                  contentDescription = "Suche leeren",
+                  contentDescription = stringResource(R.string.cd_clear_search),
                   modifier = Modifier.size(18.dp),
                 )
               }
@@ -263,9 +276,9 @@ fun ArchiveScreen(
             Spacer(modifier = Modifier.height(10.dp))
             Text(
               text = if (uiState.archiveSearchQuery.isNotBlank()) {
-                "Keine Treffer für „${uiState.archiveSearchQuery}“"
+                stringResource(R.string.archive_empty_search_title, uiState.archiveSearchQuery)
               } else {
-                "Noch keine Urteile gefällt."
+                stringResource(R.string.archive_empty_title)
               },
               style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.onSurface,
@@ -273,9 +286,9 @@ fun ArchiveScreen(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
               text = if (uiState.archiveSearchQuery.isNotBlank()) {
-                "Entweder hast du das nie gewollt – oder du hast es erfolgreich verdrängt."
+                stringResource(R.string.archive_empty_search_body)
               } else {
-                "Sobald dein erster Wunsch aufgetaut ist, startet hier deine Ruhmeshalle."
+                stringResource(R.string.archive_empty_body)
               },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -321,7 +334,7 @@ private fun CategoryBreakdownCard(
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
         Text(
-          text = "Wo dein Geld fast gelandet wäre",
+          text = stringResource(R.string.archive_cat_title),
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
@@ -330,7 +343,7 @@ private fun CategoryBreakdownCard(
           color = if (isSupporter) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
         ) {
           Text(
-            text = if (isSupporter) "SUPPORTER" else "EXTRA",
+            text = stringResource(if (isSupporter) R.string.badge_supporter else R.string.badge_extra),
             style = MaterialTheme.typography.labelSmall,
             color = if (isSupporter) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
@@ -352,7 +365,7 @@ private fun CategoryBreakdownCard(
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(
-            text = "Entlarve deine teuerste Schwachstelle nach Kategorie.",
+            text = stringResource(R.string.archive_cat_locked),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -361,7 +374,7 @@ private fun CategoryBreakdownCard(
             onClick = onOpenSettings,
             modifier = Modifier.heightIn(min = 48.dp),
           ) {
-            Text("Freischalten")
+            Text(stringResource(R.string.archive_cat_unlock))
           }
         }
       } else {
@@ -374,31 +387,51 @@ private fun CategoryBreakdownCard(
             (row.savedCents.toFloat() / maxSaved.toFloat()).coerceIn(0.06f, 1f)
           }
           if (idx > 0) Spacer(modifier = Modifier.height(10.dp))
+          val savedPart = stringResource(
+            R.string.archive_cat_saved,
+            CoolOffCalculators.formatMoneyWholeDiscreet(row.savedCents, currencySymbol, discreet),
+          )
+          val boughtPart = if (row.boughtCents > 0L) {
+            stringResource(
+              R.string.archive_cat_bought_suffix,
+              CoolOffCalculators.formatMoneyWholeDiscreet(row.boughtCents, currencySymbol, discreet),
+            ).trimStart(' ', '·')
+          } else {
+            null
+          }
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
           ) {
             Text(
               text = "${row.category.label} (${row.itemCount})",
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
             )
-            Text(
-              text = buildString {
-                append("Gespart: ")
-                append(CoolOffCalculators.formatMoneyWholeDiscreet(row.savedCents, currencySymbol, discreet))
-                if (row.boughtCents > 0L) {
-                  append(" · Gekauft: ")
-                  append(CoolOffCalculators.formatMoneyWholeDiscreet(row.boughtCents, currencySymbol, discreet))
-                }
-              },
-              style = MonoBadgeStyle,
-              color = if (row.savedCents > 0L) {
-                MaterialTheme.colorScheme.tertiary
-              } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              },
-            )
+            Column(horizontalAlignment = Alignment.End) {
+              Text(
+                text = savedPart,
+                style = MonoBadgeStyle,
+                color = if (row.savedCents > 0L) {
+                  MaterialTheme.colorScheme.tertiary
+                } else {
+                  MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+              )
+              if (boughtPart != null) {
+                Text(
+                  text = boughtPart,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
+                )
+              }
+            }
           }
           Spacer(modifier = Modifier.height(4.dp))
           LinearProgressIndicator(
@@ -468,10 +501,10 @@ private fun ArchiveItemRow(
 
   val reflectionTag = when {
     item.itemReflection == ReflectionAnswer.NONE -> null
-    skipped && item.itemReflection == ReflectionAnswer.NO -> "Null vermisst"
-    skipped && item.itemReflection == ReflectionAnswer.YES -> "Etwas vermisst"
-    !skipped && item.itemReflection == ReflectionAnswer.YES -> "War es wert"
-    else -> "Klassischer Fehlkauf"
+    skipped && item.itemReflection == ReflectionAnswer.NO -> stringResource(R.string.archive_tag_not_missed)
+    skipped && item.itemReflection == ReflectionAnswer.YES -> stringResource(R.string.archive_tag_missed)
+    !skipped && item.itemReflection == ReflectionAnswer.YES -> stringResource(R.string.archive_tag_worth_it)
+    else -> stringResource(R.string.archive_tag_regret)
   }
 
   Card(
@@ -492,7 +525,7 @@ private fun ArchiveItemRow(
       Surface(shape = CircleShape, color = badgeBg) {
         Icon(
           imageVector = if (skipped) Icons.Rounded.Check else Icons.Rounded.ShoppingBag,
-          contentDescription = if (skipped) "Verzichtet" else "Gekauft",
+          contentDescription = stringResource(if (skipped) R.string.cd_skipped else R.string.cd_bought),
           tint = badgeFg,
           modifier = Modifier
             .padding(10.dp)
@@ -501,13 +534,32 @@ private fun ArchiveItemRow(
       }
       Spacer(modifier = Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = item.title,
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          if (item.isSubscription) {
+            Surface(
+              shape = RoundedCornerShape(6.dp),
+              color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+              Text(
+                text = stringResource(R.string.badge_sub_year),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+              )
+            }
+          }
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
           text = buildString {
@@ -564,7 +616,7 @@ private fun AntiConsumerismTrophyCard(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-          text = "Umwelt- & Anti-Konsum-Karma",
+          text = stringResource(R.string.eco_title),
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
@@ -572,9 +624,9 @@ private fun AntiConsumerismTrophyCard(
       Spacer(modifier = Modifier.height(6.dp))
       Text(
         text = if (skippedCount == 0) {
-          "Noch 0 Impulskäufe abgewehrt. Sobald du das erste Plastik-Wunder im Eisfach besiegst, zählt hier dein CO₂- & Müll-Konto mit."
+          stringResource(R.string.eco_empty)
         } else {
-          "Durch $skippedCount abgewehrte Impulskäufe hast du dem Planeten ca. $co2Kg kg CO₂ und ${plasticGrams} g Verpackungsplastik (und dir ein volles Regal) erspart."
+          stringResource(R.string.eco_body, skippedCount, co2Kg, plasticGrams)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -585,17 +637,17 @@ private fun AntiConsumerismTrophyCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         TrophyBadge(
-          title = "Minimalist",
+          title = stringResource(R.string.trophy_minimalist),
           unlocked = skippedCount >= 1,
           modifier = Modifier.weight(1f),
         )
         TrophyBadge(
-          title = "Dopamin-Boss",
+          title = stringResource(R.string.trophy_dopamine_boss),
           unlocked = streak >= 3 || totalSavedCents >= 50_00L,
           modifier = Modifier.weight(1f),
         )
         TrophyBadge(
-          title = "Werbe-Immun",
+          title = stringResource(R.string.trophy_ad_immune),
           unlocked = skippedCount >= 5,
           modifier = Modifier.weight(1f),
         )
@@ -624,7 +676,7 @@ private fun TrophyBadge(
     ),
   ) {
     Column(
-      modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+      modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Icon(
@@ -636,7 +688,11 @@ private fun TrophyBadge(
       Spacer(modifier = Modifier.height(4.dp))
       Text(
         text = title,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelMedium.copy(
+          fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+          letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp),
+        ),
+        fontWeight = FontWeight.SemiBold,
         color = if (unlocked) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

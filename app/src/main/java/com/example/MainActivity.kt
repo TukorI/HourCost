@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
 
   private fun handleIncomingIntent(intent: Intent?) {
     if (intent == null) return
-    if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+    if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
       val sharedSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
       val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
       val combined = when {

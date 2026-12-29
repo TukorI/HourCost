@@ -61,6 +61,7 @@ object CoolOffBackup {
                 if (item.decidedAtMillis != null) put("decidedAtMillis", item.decidedAtMillis)
                 put("reflectionAnswer", item.reflectionAnswer)
                 if (item.reflectedAtMillis != null) put("reflectedAtMillis", item.reflectedAtMillis)
+                put("isSubscription", item.isSubscription)
               },
             )
           }
@@ -139,6 +140,7 @@ object CoolOffBackup {
             } else {
               null
             },
+            isSubscription = obj.optBoolean("isSubscription", false),
           ),
         )
       }

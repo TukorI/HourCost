@@ -1,4 +1,6 @@
-Erstveröffentlichung von HourCost:
-• 72h-Abkühl-Tresor mit Live-Countdown
-• Direkter & frei verfügbarer Stundenlohn (Netto − Fixkosten + Pendelzeit)
-• Teilen-Empfänger, lokale Erinnerungen, 7-Tage-Reue-Check, Home-Screen-Widget, Diskret-Modus & JSON/CSV-Export
+Erstveröffentlichung von HourCost (v1.0.0):
+• Eisfach mit Live-Countdown (24h, 48h, 72h, 7/14/30 Tage oder frei wählbar)
+• Direkter & frei verfügbarer Stundenlohn nach Fixkosten und Pendelzeit
+• Abo-Falle-Modus (Monatsabo → Jahreskosten & jährliche Lebenszeit)
+• Teilen aus Amazon, Geizhals, Idealo & Browser, lokale Erinnerungen, 7-Tage-Beichtstuhl
+• Homescreen-Widget, Inkognito-Modus, Sparziel, JSON/CSV-Backup, Deutsch & Englisch

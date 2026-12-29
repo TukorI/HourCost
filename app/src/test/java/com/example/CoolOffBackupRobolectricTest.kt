@@ -38,6 +38,7 @@ class CoolOffBackupRobolectricTest {
         status = ItemStatus.SKIPPED.name,
         decidedAtMillis = 1_700_000_000_000L,
         reflectionAnswer = ReflectionAnswer.NO.name,
+        isSubscription = true,
       )
     )
     val json = CoolOffBackup.encodeJson(items, settings)
@@ -52,6 +53,7 @@ class CoolOffBackupRobolectricTest {
     assertEquals(0L, decoded.items.first().id)
     assertEquals("Kaffeemühle", decoded.items.first().title)
     assertEquals(ReflectionAnswer.NO, decoded.items.first().itemReflection)
+    assertEquals(true, decoded.items.first().isSubscription)
   }
 
   @Test

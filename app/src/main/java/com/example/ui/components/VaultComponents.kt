@@ -58,10 +58,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ImpulseCategory
 import com.example.data.ItemStatus
@@ -200,7 +202,7 @@ fun HeroSavingsCard(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "VOR KONSUM GERETTET",
+              text = stringResource(R.string.hero_eyebrow),
               style = MaterialTheme.typography.labelSmall,
               color = Color.White.copy(alpha = 0.72f),
             )
@@ -222,7 +224,7 @@ fun HeroSavingsCard(
             ) {
               Icon(
                 imageVector = Icons.Rounded.Tune,
-                contentDescription = "Stundenlohn anpassen",
+                contentDescription = stringResource(R.string.cd_adjust_wage),
                 tint = Color.White.copy(alpha = 0.9f),
                 modifier = Modifier.size(15.dp),
               )
@@ -265,14 +267,18 @@ fun HeroSavingsCard(
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           HeroMetricPill(
-            label = "Im Eisfach",
+            label = stringResource(R.string.hero_metric_cooling),
             value = "$coolingCount · ${CoolOffCalculators.formatMoneyWholeDiscreet(pendingValueCents, settings.currencySymbol, settings.discreetMode)}",
             modifier = Modifier.weight(1f),
           )
           HeroMetricPill(
-            label = "Standhaftigkeit",
-            value = if (resistanceStreak >= 2) "$resistanceRate % · ${resistanceStreak}× Serie" else "$resistanceRate %",
-            modifier = Modifier.weight(0.82f),
+            label = stringResource(R.string.hero_metric_resistance),
+            value = if (resistanceStreak >= 2) {
+              stringResource(R.string.hero_streak_format, resistanceRate, resistanceStreak)
+            } else {
+              stringResource(R.string.hero_rate_format, resistanceRate)
+            },
+            modifier = Modifier.weight(1f),
           )
         }
 
@@ -285,7 +291,7 @@ fun HeroSavingsCard(
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
             Text(
-              text = "Echtes Ziel: ${settings.savingsGoalName}",
+              text = stringResource(R.string.hero_real_goal, settings.savingsGoalName),
               style = MaterialTheme.typography.labelMedium,
               color = Color.White.copy(alpha = 0.88f),
               maxLines = 1,
@@ -330,17 +336,18 @@ private fun HeroMetricPill(
     color = Color.White.copy(alpha = 0.08f),
     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
   ) {
-    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp)) {
       Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
         color = Color.White.copy(alpha = 0.65f),
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
       )
       Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = value,
-        style = MonoMediumStyle,
+        style = MonoMediumStyle.copy(fontSize = androidx.compose.ui.unit.TextUnit(13.5f, androidx.compose.ui.unit.TextUnitType.Sp)),
         color = Color.White,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -353,6 +360,7 @@ private fun HeroMetricPill(
 fun SetupWageBanner(
   hourlyWageCents: Long,
   currencySymbol: String,
+  discreetMode: Boolean = false,
   onConfigure: () -> Unit,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
@@ -372,13 +380,21 @@ fun SetupWageBanner(
     ) {
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = "Was ist deine Stunde wirklich wert?",
+          text = stringResource(R.string.setup_wage_title),
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(2.dp))
+        val wageDisplay = if (discreetMode) {
+          "•••"
+        } else {
+          CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)
+        }
         Text(
-          text = "Aktuell ${CoolOffCalculators.formatMoneyWholeIfClean(hourlyWageCents, currencySymbol)}/Std. Zieh Miete & Pendelzeit ab – dann tut jedes „Schnäppchen“ ehrlich weh.",
+          text = stringResource(
+            R.string.setup_wage_body,
+            wageDisplay,
+          ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -390,12 +406,12 @@ fun SetupWageBanner(
           .heightIn(min = 48.dp)
           .testTag("setup_wage_button"),
       ) {
-        Text("Einstellen")
+        Text(stringResource(R.string.setup_wage_cta))
       }
       IconButton(onClick = onDismiss) {
         Icon(
           imageVector = Icons.Outlined.Close,
-          contentDescription = "Hinweis schließen",
+          contentDescription = stringResource(R.string.cd_dismiss_hint),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.size(18.dp),
         )
@@ -444,9 +460,23 @@ fun ReadyDecisionCard(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-              text = "AUFGETAUT · URTEIL FÄLLEN",
+              text = stringResource(R.string.ready_badge),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+          }
+        }
+        if (item.isSubscription) {
+          Spacer(modifier = Modifier.width(6.dp))
+          Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+          ) {
+            Text(
+              text = stringResource(R.string.badge_sub_year),
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSecondaryContainer,
+              modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
             )
           }
         }
@@ -473,13 +503,21 @@ fun ReadyDecisionCard(
       )
       Spacer(modifier = Modifier.height(4.dp))
       Text(
-        text = "${CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, settings.hourlyWageCents, settings.discreetMode)} Lebenszeit · ${item.itemMood.label}",
+        text = stringResource(
+          R.string.ready_work_mood,
+          CoolOffCalculators.formatWorkTimeDiscreet(
+            item.priceCents,
+            settings.hourlyWageCents,
+            settings.discreetMode,
+          ),
+          item.itemMood.label,
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Spacer(modifier = Modifier.height(4.dp))
       Text(
-        text = "Der erste Hype ist vorbei. Immer noch „absolut unverzichtbar“?",
+        text = stringResource(R.string.ready_prompt),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
       )
@@ -507,7 +545,7 @@ fun ReadyDecisionCard(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Verzichten", maxLines = 1)
+          Text(stringResource(R.string.action_skip), maxLines = 1)
         }
         OutlinedButton(
           onClick = onBuy,
@@ -523,7 +561,7 @@ fun ReadyDecisionCard(
             modifier = Modifier.size(17.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text("Kaufen", maxLines = 1)
+          Text(stringResource(R.string.action_buy), maxLines = 1)
         }
       }
     }
@@ -603,16 +641,42 @@ fun CoolingItemCard(
           )
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Surface(
-          shape = RoundedCornerShape(8.dp),
-          color = MaterialTheme.colorScheme.surfaceVariant,
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          Text(
-            text = "= $workTime deines Lebens",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-          )
+          Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.weight(1f, fill = false),
+          ) {
+            Text(
+              text = stringResource(
+                if (item.isSubscription) R.string.cooling_work_badge_sub else R.string.cooling_work_badge,
+                workTime,
+              ),
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+          }
+          if (item.isSubscription) {
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+              Text(
+                text = stringResource(R.string.badge_sub_year),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+              )
+            }
+          }
         }
       }
 
@@ -645,8 +709,17 @@ fun EmptyVaultHero(
   onParkFirst: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val exampleTime = CoolOffCalculators.formatWorkTime(12_000L, settings.hourlyWageCents)
+  val exampleTime = CoolOffCalculators.formatWorkTimeDiscreet(
+    12_000L,
+    settings.hourlyWageCents,
+    settings.discreetMode,
+  )
   val examplePrice = CoolOffCalculators.formatMoneyWholeIfClean(12_000L, settings.currencySymbol)
+  val wageHintDisplay = if (settings.discreetMode) {
+    "•••"
+  } else {
+    CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)
+  }
   val secondaryAccent = MaterialTheme.colorScheme.secondary
   val tertiaryAccent = MaterialTheme.colorScheme.tertiary
   val outlineColor = MaterialTheme.colorScheme.outlineVariant
@@ -659,7 +732,6 @@ fun EmptyVaultHero(
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
     Column(modifier = Modifier.padding(20.dp)) {
-      // Clean geometric dial illustration (pure vector Canvas, no AI raster photos)
       Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -707,7 +779,7 @@ fun EmptyVaultHero(
           Spacer(modifier = Modifier.width(14.dp))
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "REALITÄTS-CHECK",
+              text = stringResource(R.string.empty_eyebrow),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -719,7 +791,10 @@ fun EmptyVaultHero(
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std. – für ein „Brauch ich sofort!“-Teil",
+              text = stringResource(
+                R.string.empty_example_sub,
+                wageHintDisplay,
+              ),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -729,13 +804,13 @@ fun EmptyVaultHero(
 
       Spacer(modifier = Modifier.height(16.dp))
       Text(
-        text = "Dein Eisfach ist leer (verdächtig vernünftig)",
+        text = stringResource(R.string.empty_title),
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onSurface,
       )
       Spacer(modifier = Modifier.height(6.dp))
       Text(
-        text = "Stell Spontankäufe erst mal kalt, statt blind auf „Jetzt kaufen“ zu hämmern. Nach 72 Stunden wirkt fast jedes „Must-have“ erstaunlich verzichtbar.",
+        text = stringResource(R.string.empty_body),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -745,9 +820,9 @@ fun EmptyVaultHero(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        StepBadge("1. Kaltstellen", Modifier.weight(1f))
-        StepBadge("2. Abkühlen", Modifier.weight(1f))
-        StepBadge("3. Aufwachen", Modifier.weight(1f))
+        StepBadge(stringResource(R.string.empty_step_1), Modifier.weight(1f))
+        StepBadge(stringResource(R.string.empty_step_2), Modifier.weight(1f))
+        StepBadge(stringResource(R.string.empty_step_3), Modifier.weight(1f))
       }
 
       Spacer(modifier = Modifier.height(16.dp))
@@ -765,11 +840,11 @@ fun EmptyVaultHero(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Ersten Impuls kaltstellen")
+        Text(stringResource(R.string.empty_cta))
       }
       Spacer(modifier = Modifier.height(8.dp))
       Text(
-        text = "Pro-Tipp: Produktlinks im Browser einfach über „Teilen → HourCost“ direkt ins Eisfach werfen.",
+        text = stringResource(R.string.empty_pro_tip),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -806,12 +881,12 @@ fun ReflectionCheckCard(
 ) {
   val bought = item.itemStatus == ItemStatus.BOUGHT
   val question = if (bought) {
-    "Hand aufs Herz: War „${item.title}“ die Lebenszeit wert – oder schon Staubfänger?"
+    stringResource(R.string.reflection_q_bought, item.title)
   } else {
-    "Mal ehrlich: Vermisst du „${item.title}“ nach 7 Tagen überhaupt?"
+    stringResource(R.string.reflection_q_skipped, item.title)
   }
-  val yesLabel = if (bought) "War top" else "Etwas schon"
-  val noLabel = if (bought) "Fehlkauf" else "Null vermisst"
+  val yesLabel = stringResource(if (bought) R.string.reflection_yes_bought else R.string.reflection_yes_skipped)
+  val noLabel = stringResource(if (bought) R.string.reflection_no_bought else R.string.reflection_no_skipped)
 
   Card(
     modifier = modifier
@@ -834,7 +909,7 @@ fun ReflectionCheckCard(
           color = MaterialTheme.colorScheme.primaryContainer,
         ) {
           Text(
-            text = "7-TAGE-REALITÄTSCHECK",
+            text = stringResource(R.string.reflection_badge),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

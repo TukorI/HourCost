@@ -26,7 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ReflectionAnswer
 import com.example.ui.CoolOffUiState
@@ -71,7 +73,7 @@ fun VaultScreen(
       ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Text(
-            text = "HourCost",
+            text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onBackground,
           )
@@ -82,7 +84,7 @@ fun VaultScreen(
               color = MaterialTheme.colorScheme.tertiaryContainer,
             ) {
               Text(
-                text = "SUPPORTER",
+                text = stringResource(R.string.badge_supporter),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
@@ -101,9 +103,9 @@ fun VaultScreen(
               Icons.Outlined.Visibility
             },
             contentDescription = if (uiState.settings.discreetMode) {
-              "Beträge anzeigen"
+              stringResource(R.string.cd_show_amounts)
             } else {
-              "Beträge verbergen"
+              stringResource(R.string.cd_hide_amounts)
             },
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
@@ -131,6 +133,7 @@ fun VaultScreen(
         SetupWageBanner(
           hourlyWageCents = uiState.settings.hourlyWageCents,
           currencySymbol = uiState.settings.currencySymbol,
+          discreetMode = uiState.settings.discreetMode,
           onConfigure = onOpenSettings,
           onDismiss = onDismissSetupBanner,
           modifier = Modifier.widthIn(max = 640.dp),
@@ -141,7 +144,7 @@ fun VaultScreen(
     if (uiState.reflectionDueItems.isNotEmpty()) {
       item(key = "reflection_section_label") {
         Text(
-          text = "7-Tage-Beichtstuhl (${uiState.reflectionDueItems.size})",
+          text = stringResource(R.string.section_reflection, uiState.reflectionDueItems.size),
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.primary,
           modifier = Modifier
@@ -165,7 +168,7 @@ fun VaultScreen(
     if (uiState.readyItems.isNotEmpty()) {
       item(key = "ready_section_label") {
         Text(
-          text = "Aufgetaut · Dein Urteil (${uiState.readyItems.size})",
+          text = stringResource(R.string.section_ready, uiState.readyItems.size),
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.tertiary,
           modifier = Modifier
@@ -189,7 +192,7 @@ fun VaultScreen(
     if (uiState.coolingItems.isNotEmpty()) {
       item(key = "cooling_section_label") {
         Text(
-          text = "Im Eisfach (${uiState.coolingItems.size})",
+          text = stringResource(R.string.section_cooling, uiState.coolingItems.size),
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onBackground,
           modifier = Modifier
