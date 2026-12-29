@@ -18,6 +18,9 @@ class CoolOffCalculatorsTest {
     assertEquals(12990L, CoolOffCalculators.parsePriceToCents("€ 129.90"))
     assertEquals(12990L, CoolOffCalculators.parsePriceToCents("129,90\u00A0€"))
     assertEquals(124950L, CoolOffCalculators.parsePriceToCents("1.249,50 €"))
+    assertEquals(120000L, CoolOffCalculators.parsePriceToCents("1.200"))
+    assertEquals(1250000L, CoolOffCalculators.parsePriceToCents("12.500 €"))
+    assertEquals(120000L, CoolOffCalculators.parsePriceToCents("1,200"))
     assertEquals(4900L, CoolOffCalculators.parsePriceToCents("49"))
     assertEquals(null, CoolOffCalculators.parsePriceToCents(""))
   }
@@ -49,6 +52,41 @@ class CoolOffCalculatorsTest {
         workDaysPerWeek = 5,
       )
     )
+
+    assertNull(
+      CoolOffCalculators.computeFreeHourlyWageCents(
+        monthlyNetCents = 250_000L,
+        monthlyFixedCostsCents = 100_000L,
+        weeklyWorkHours = 200.0,
+        dailyCommuteMinutes = 0,
+        workDaysPerWeek = 5,
+      )
+    )
+  }
+
+  @Test
+  fun normalizeExternalUrl_addsHttpsAndBlocksUnsafeSchemes() {
+    assertEquals("https://example.com/item", CoolOffCalculators.normalizeExternalUrl("example.com/item"))
+    assertEquals("https://shop.de/a", CoolOffCalculators.normalizeExternalUrl("https://shop.de/a"))
+    assertNull(CoolOffCalculators.normalizeExternalUrl("javascript:alert(1)"))
+    assertNull(CoolOffCalculators.normalizeExternalUrl("file:///etc/passwd"))
+    assertNull(CoolOffCalculators.normalizeExternalUrl("   "))
+  }
+
+  @Test
+  fun uiStateStats_roundAccuratelyAndIncludeBoughtTriggers() {
+    val items = listOf(
+      CoolOffItem(id = 1L, title = "A", priceCents = 100L, mood = com.example.data.ImpulseMood.NEUGIER.name, status = ItemStatus.SKIPPED.name),
+      CoolOffItem(id = 2L, title = "B", priceCents = 100L, mood = com.example.data.ImpulseMood.ANGEBOT.name, status = ItemStatus.SKIPPED.name),
+      CoolOffItem(id = 3L, title = "C", priceCents = 100L, mood = com.example.data.ImpulseMood.ANGEBOT.name, status = ItemStatus.BOUGHT.name),
+    )
+    val state = com.example.ui.CoolOffUiState(
+      items = items,
+      settings = com.example.data.UserSettings(hourlyWageCents = 1800L),
+    )
+    assertEquals(67, state.resistanceRatePercent)
+    assertEquals(com.example.data.ImpulseMood.ANGEBOT, state.topTriggerMood)
+    assertEquals(7L, state.totalSavedMinutes)
   }
 
   @Test
@@ -91,22 +129,55 @@ class CoolOffCalculatorsTest {
     assertEquals("Espresso Tasse", prefixDraft.title)
     assertEquals("24,50", prefixDraft.priceInput)
     assertEquals("https://shop.example/mug", prefixDraft.url)
+
+    val thousandsDraft = CoolOffCalculators.parseSharedText(
+      "MacBook Air 1.299 € https://shop.example/macbook"
+    )
+    assertEquals("MacBook Air", thousandsDraft.title)
+    assertEquals("1.299", thousandsDraft.priceInput)
+    assertEquals(129900L, CoolOffCalculators.parsePriceToCents(thousandsDraft.priceInput))
   }
 
   @Test
-  fun buildCsvExport_escapesQuotesAndIncludesHeader() {
+  fun discreetMode_masksWorkTimeAndHours() {
+    assertEquals("•• Std.", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = true))
+    assertEquals("5 Std.", CoolOffCalculators.formatWorkTimeDiscreet(9_000L, 1_800L, discreet = false))
+    assertEquals("••h", CoolOffCalculators.formatWorkHoursCompactDiscreet(120L, discreet = true))
+  }
+
+  @Test
+  fun backupFilterNewItems_preventsDuplicateImports() {
+    val existing = listOf(
+      CoolOffItem(id = 1L, title = "Kopfhörer", priceCents = 19900L, createdAtMillis = 1000L, status = ItemStatus.SKIPPED.name),
+    )
+    val imported = listOf(
+      CoolOffItem(id = 0L, title = " kopfhörer ", priceCents = 19900L, createdAtMillis = 1000L, status = ItemStatus.SKIPPED.name),
+      CoolOffItem(id = 0L, title = "Rucksack", priceCents = 8900L, createdAtMillis = 2000L, status = ItemStatus.COOLING.name),
+      CoolOffItem(id = 0L, title = "Rucksack", priceCents = 8900L, createdAtMillis = 2000L, status = ItemStatus.COOLING.name),
+    )
+    val unique = com.example.domain.CoolOffBackup.filterNewItems(imported, existing)
+    assertEquals(1, unique.size)
+    assertEquals("Rucksack", unique.first().title)
+  }
+
+  @Test
+  fun buildCsvExport_escapesQuotesNeutralizesFormulasAndIncludesReflection() {
     val items = listOf(
       CoolOffItem(
         id = 1L,
         title = "Lampe \"Nord\"",
         priceCents = 4500L,
-        note = "Brauche ich sie?",
+        note = "-30% Rabatt =SUM(A1)",
+        reflectionAnswer = ReflectionAnswer.NO.name,
         createdAtMillis = 1_700_000_000_000L,
       )
     )
     val csv = CoolOffCalculators.buildCsvExport(items, 1800L, "€")
     assertTrue(csv.startsWith("id,title,price,currency"))
+    assertTrue(csv.contains("reflection_answer,reflected_at"))
     assertTrue(csv.contains("\"Lampe \"\"Nord\"\"\""))
+    assertTrue(csv.contains("\"'-30% Rabatt =SUM(A1)\""))
+    assertTrue(csv.contains(",NO,"))
     assertTrue(csv.contains("150"))
   }
 }

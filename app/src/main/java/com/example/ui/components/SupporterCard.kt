@@ -58,15 +58,20 @@ fun SupporterSettingsCard(
   val uriHandler = LocalUriHandler.current
 
   val coffeePriceCents = 350L
-  val coffeeWorkTime = CoolOffCalculators.formatWorkTime(coffeePriceCents, settings.hourlyWageCents)
+  val coffeeWorkTime = CoolOffCalculators.formatWorkTimeDiscreet(
+    coffeePriceCents,
+    settings.hourlyWageCents,
+    settings.discreetMode,
+  )
+  val coffeePriceFormatted = CoolOffCalculators.formatMoney(coffeePriceCents, settings.currencySymbol)
   val savedFormatted = CoolOffCalculators.formatMoneyWholeDiscreet(
     totalSavedCents,
     settings.currencySymbol,
     settings.discreetMode,
   )
-  val netGainCents = (totalSavedCents - coffeePriceCents).coerceAtLeast(0L)
-  val netGainFormatted = CoolOffCalculators.formatMoneyWholeDiscreet(
-    netGainCents,
+  val netGainCents = totalSavedCents - coffeePriceCents
+  val absNetGainFormatted = CoolOffCalculators.formatMoneyWholeDiscreet(
+    kotlin.math.abs(netGainCents),
     settings.currencySymbol,
     settings.discreetMode,
   )
@@ -171,7 +176,7 @@ fun SupporterSettingsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
               Text(
-                text = "-3,50 € ($coffeeWorkTime)",
+                text = "-$coffeePriceFormatted ($coffeeWorkTime)",
                 style = MonoBadgeStyle,
                 color = MaterialTheme.colorScheme.secondary,
               )
@@ -189,21 +194,31 @@ fun SupporterSettingsCard(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = "Dein Netto-Gewinn:",
+                text = if (netGainCents >= 0L) "Dein Netto-Gewinn:" else "Noch bis zum Plus:",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Text(
-                text = "+$netGainFormatted",
+                text = if (settings.discreetMode) {
+                  absNetGainFormatted
+                } else if (netGainCents >= 0L) {
+                  "+$absNetGainFormatted"
+                } else {
+                  "-$absNetGainFormatted"
+                },
                 style = MonoBadgeStyle,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = if (netGainCents >= 0L) {
+                  MaterialTheme.colorScheme.tertiary
+                } else {
+                  MaterialTheme.colorScheme.secondary
+                },
               )
             }
           } else {
             Text(
-              text = "1 Heißgetränk kostet 3,50 € (entspricht $coffeeWorkTime deiner Arbeitszeit). Wenn dich die App vor auch nur einem einzigen 35-€-Fehlkauf schützt, ist dein ROI schon bei +900 %.",
+              text = "1 Heißgetränk kostet $coffeePriceFormatted (entspricht $coffeeWorkTime deiner Arbeitszeit). Wenn dich die App vor auch nur einem einzigen 35-${settings.currencySymbol}-Fehlkauf schützt, liegt dein ROI schon bei +900 %.",
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -311,7 +326,7 @@ fun SupporterSettingsCard(
           modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Kaffee spendieren (3,50 €)")
+        Text("Kaffee spendieren ($coffeePriceFormatted)")
       }
 
       if (!settings.isSupporter) {

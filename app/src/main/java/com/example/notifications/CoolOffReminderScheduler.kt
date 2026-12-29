@@ -22,6 +22,7 @@ import com.example.data.CoolOffDatabase
 import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
+import com.example.widget.CoolOffWidgetProvider
 import java.util.concurrent.TimeUnit
 
 object CoolOffReminderScheduler {
@@ -144,6 +145,7 @@ class CoolOffReminderWorker(
     when (kind) {
       "unlock" -> {
         if (item.itemStatus == ItemStatus.COOLING) {
+          CoolOffWidgetProvider.requestRefresh(applicationContext)
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = itemId.toInt(),

@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.domain.CoolOffCalculators
 import com.example.domain.SupporterThemeStyle
 import com.example.notifications.CoolOffReminderScheduler
@@ -147,9 +151,24 @@ fun SettingsScreen(
     CoolOffCalculators.computeFreeHourlyWageCents(net, fixed, wk, commute, days)
   }
 
+  val lifecycleOwner = LocalLifecycleOwner.current
+  var hasNotificationPermission by remember {
+    mutableStateOf(CoolOffReminderScheduler.hasNotificationPermission(context))
+  }
+  DisposableEffect(lifecycleOwner, context) {
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_RESUME) {
+        hasNotificationPermission = CoolOffReminderScheduler.hasNotificationPermission(context)
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
   val notificationPermissionLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.RequestPermission(),
   ) { granted ->
+    hasNotificationPermission = granted
     if (granted) {
       onSetNotificationsEnabled(true)
     } else {
@@ -163,9 +182,9 @@ fun SettingsScreen(
   ) { uri ->
     if (uri != null) {
       runCatching {
-        context.contentResolver.openOutputStream(uri)?.use { stream ->
-          stream.write(buildExportCsv().toByteArray(Charsets.UTF_8))
-        }
+        val stream = context.contentResolver.openOutputStream(uri)
+          ?: error("Zieldatei konnte nicht geöffnet werden")
+        stream.use { it.write(buildExportCsv().toByteArray(Charsets.UTF_8)) }
       }.onSuccess {
         onShowToast("CSV-Export gespeichert")
       }.onFailure {
@@ -179,9 +198,9 @@ fun SettingsScreen(
   ) { uri ->
     if (uri != null) {
       runCatching {
-        context.contentResolver.openOutputStream(uri)?.use { stream ->
-          stream.write(buildExportJson().toByteArray(Charsets.UTF_8))
-        }
+        val stream = context.contentResolver.openOutputStream(uri)
+          ?: error("Zieldatei konnte nicht geöffnet werden")
+        stream.use { it.write(buildExportJson().toByteArray(Charsets.UTF_8)) }
       }.onSuccess {
         onShowToast("JSON-Backup gespeichert")
       }.onFailure {
@@ -376,12 +395,12 @@ fun SettingsScreen(
                 onClick = {
                   val net = CoolOffCalculators.parsePriceToCents(monthlyNetText)
                   val wk = weeklyHoursText.replace(',', '.').toDoubleOrNull()
-                  if (net == null || net <= 0L || wk == null || wk <= 0.0) {
-                    onShowToast("Bitte Monatsnetto und Wochenstunden prüfen")
+                  if (net == null || net <= 0L || wk == null || wk <= 0.0 || wk > 168.0) {
+                    onShowToast("Bitte Monatsnetto und Wochenstunden (1–168) prüfen")
                     return@FilledTonalButton
                   }
                   val fixed = CoolOffCalculators.parsePriceToCents(fixedCostsText) ?: 0L
-                  val commute = commuteMinutesText.toIntOrNull() ?: 0
+                  val commute = (commuteMinutesText.toIntOrNull() ?: 0).coerceIn(0, 360)
                   val days = (workDaysText.toIntOrNull() ?: 5).coerceIn(1, 7)
                   onSaveFreeIncomeProfile(net, fixed, wk, commute, days)
                 },
@@ -432,19 +451,28 @@ fun SettingsScreen(
               modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
+            val notificationsEffectivelyOn = settings.notificationsEnabled && hasNotificationPermission
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = "Lokale Erinnerungen",
                 style = MaterialTheme.typography.titleSmall,
               )
               Text(
-                text = "Meldet sich, wenn etwas aufgetaut ist oder der 7-Tage-Beichtstuhl ruft.",
+                text = if (settings.notificationsEnabled && !hasNotificationPermission) {
+                  "Android-Berechtigung fehlt noch – Schalter antippen, um Erinnerungen freizugeben."
+                } else {
+                  "Meldet sich, wenn etwas aufgetaut ist oder der 7-Tage-Beichtstuhl ruft."
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (settings.notificationsEnabled && !hasNotificationPermission) {
+                  MaterialTheme.colorScheme.secondary
+                } else {
+                  MaterialTheme.colorScheme.onSurfaceVariant
+                },
               )
             }
             Switch(
-              checked = settings.notificationsEnabled,
+              checked = notificationsEffectivelyOn,
               onCheckedChange = { enable ->
                 if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                   !CoolOffReminderScheduler.hasNotificationPermission(context)
@@ -580,8 +608,15 @@ fun SettingsScreen(
           Spacer(modifier = Modifier.height(10.dp))
           FilledTonalButton(
             onClick = {
+              val trimmedName = goalName.trim()
               val cents = CoolOffCalculators.parsePriceToCents(goalTargetText) ?: 0L
-              onSaveGoal(goalName, cents)
+              if (trimmedName.isNotEmpty() && cents <= 0L) {
+                onShowToast("Bitte einen Zielbetrag größer als 0 ${settings.currencySymbol} eingeben")
+              } else if (trimmedName.isEmpty() && cents > 0L) {
+                onShowToast("Bitte auch einen Namen für dein Sparziel eingeben")
+              } else {
+                onSaveGoal(trimmedName, cents)
+              }
             },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier

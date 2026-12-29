@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +56,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.CoolOffItem
+import com.example.data.ImpulseCategory
+import com.example.data.ImpulseMood
 import com.example.data.ItemStatus
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
@@ -67,7 +72,14 @@ fun ItemDetailSheet(
   nowMillis: Long,
   settings: UserSettings,
   onDismiss: () -> Unit,
-  onSaveEdit: (title: String, priceCents: Long, note: String) -> Unit,
+  onSaveEdit: (
+    title: String,
+    priceCents: Long,
+    category: ImpulseCategory,
+    mood: ImpulseMood,
+    sourceUrl: String,
+    note: String,
+  ) -> Unit,
   onSkip: () -> Unit,
   onBuy: () -> Unit,
   onExtend24h: () -> Unit,
@@ -84,13 +96,16 @@ fun ItemDetailSheet(
     1f
   }
 
-  var isEditing by remember(item.id) { mutableStateOf(false) }
-  var editTitle by remember(item.id, item.title) { mutableStateOf(item.title) }
-  var editPrice by remember(item.id, item.priceCents) {
+  var isEditing by rememberSaveable(item.id) { mutableStateOf(false) }
+  var editTitle by rememberSaveable(item.id, item.title) { mutableStateOf(item.title) }
+  var editPrice by rememberSaveable(item.id, item.priceCents) {
     mutableStateOf(String.format(Locale.GERMANY, "%.2f", item.priceCents / 100.0))
   }
-  var editNote by remember(item.id, item.note) { mutableStateOf(item.note) }
-  var showEarlyBuyConfirm by remember { mutableStateOf(false) }
+  var editCategory by rememberSaveable(item.id, item.category) { mutableStateOf(item.itemCategory) }
+  var editMood by rememberSaveable(item.id, item.mood) { mutableStateOf(item.itemMood) }
+  var editUrl by rememberSaveable(item.id, item.sourceUrl) { mutableStateOf(item.sourceUrl) }
+  var editNote by rememberSaveable(item.id, item.note) { mutableStateOf(item.note) }
+  var showEarlyBuyConfirm by rememberSaveable(item.id) { mutableStateOf(false) }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -183,6 +198,59 @@ fun ItemDetailSheet(
               modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text = "Kategorie",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              ImpulseCategory.entries.forEach { cat ->
+                FilterChip(
+                  selected = editCategory == cat,
+                  onClick = { editCategory = cat },
+                  label = { Text(cat.label) },
+                  modifier = Modifier.heightIn(min = 48.dp),
+                )
+              }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+              text = "Auslöser",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              ImpulseMood.entries.forEach { option ->
+                FilterChip(
+                  selected = editMood == option,
+                  onClick = { editMood = option },
+                  label = { Text(option.label) },
+                  modifier = Modifier.heightIn(min = 48.dp),
+                )
+              }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+              value = editUrl,
+              onValueChange = { editUrl = it },
+              label = { Text("Link (optional)") },
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+              modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
               value = editNote,
               onValueChange = { editNote = it },
@@ -204,7 +272,7 @@ fun ItemDetailSheet(
               Button(
                 onClick = {
                   val cents = parsedEditCents ?: return@Button
-                  onSaveEdit(editTitle, cents, editNote)
+                  onSaveEdit(editTitle, cents, editCategory, editMood, editUrl, editNote)
                   isEditing = false
                 },
                 enabled = editValid,
@@ -291,21 +359,37 @@ fun ItemDetailSheet(
         color = MaterialTheme.colorScheme.primary,
       )
       Spacer(modifier = Modifier.height(4.dp))
+      val hoursPerWorkDay = if (settings.useFreeIncomeMode) {
+        (settings.weeklyWorkHours / settings.workDaysPerWeek.coerceIn(1, 7)).coerceIn(1.0, 16.0)
+      } else {
+        8.0
+      }
+      val workDaysSuffix = if (settings.discreetMode) {
+        ""
+      } else {
+        CoolOffCalculators.formatWorkDaysOptional(
+          item.priceCents,
+          settings.hourlyWageCents,
+          hoursPerWorkDay,
+        )?.let { " · $it" } ?: ""
+      }
       Text(
-        text = "= ${CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)} · ${CoolOffCalculators.formatWorkDaysHint(item.priceCents, settings.hourlyWageCents)}",
+        text = "= ${CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, settings.hourlyWageCents, settings.discreetMode)} Lebenszeit$workDaysSuffix",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
       )
-      Spacer(modifier = Modifier.height(4.dp))
-      Text(
-        text = SatireCopy.workTimeRoast(
-          CoolOffCalculators.workMinutesFor(item.priceCents, settings.hourlyWageCents),
-        ),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-        textAlign = TextAlign.Center,
-      )
+      if (!settings.discreetMode) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+          text = SatireCopy.workTimeRoast(
+            CoolOffCalculators.workMinutesFor(item.priceCents, settings.hourlyWageCents),
+          ),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+          textAlign = TextAlign.Center,
+        )
+      }
 
       if (item.note.isNotBlank()) {
         Spacer(modifier = Modifier.height(14.dp))
@@ -330,11 +414,12 @@ fun ItemDetailSheet(
         }
       }
 
-      if (item.sourceUrl.isNotBlank()) {
+      val safeUrl = remember(item.sourceUrl) { CoolOffCalculators.normalizeExternalUrl(item.sourceUrl) }
+      if (safeUrl != null) {
         Spacer(modifier = Modifier.height(8.dp))
         TextButton(
           onClick = {
-            runCatching { uriHandler.openUri(item.sourceUrl) }
+            runCatching { uriHandler.openUri(safeUrl) }
           },
           modifier = Modifier.heightIn(min = 48.dp),
         ) {
@@ -434,7 +519,11 @@ fun ItemDetailSheet(
   }
 
   if (showEarlyBuyConfirm) {
-    val workTime = CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)
+    val workTime = CoolOffCalculators.formatWorkTimeDiscreet(
+      item.priceCents,
+      settings.hourlyWageCents,
+      settings.discreetMode,
+    )
     AlertDialog(
       onDismissRequest = { showEarlyBuyConfirm = false },
       title = { Text("Halt, Stopp! Noch nicht aufgetaut!") },
@@ -458,7 +547,6 @@ fun ItemDetailSheet(
         Button(
           onClick = {
             showEarlyBuyConfirm = false
-            onExtend24h()
           },
         ) {
           Text("Zurück ins Eisfach")

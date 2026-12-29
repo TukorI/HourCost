@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,6 +59,7 @@ import com.example.ui.components.ItemDetailSheet
 import com.example.ui.screens.ArchiveScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.VaultScreen
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 enum class CoolOffTab(
@@ -80,10 +82,10 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
   val scope = rememberCoroutineScope()
   val haptics = LocalHapticFeedback.current
 
-  var currentTab by remember { mutableStateOf(CoolOffTab.VAULT) }
-  var showAddSheet by remember { mutableStateOf(false) }
+  var currentTab by rememberSaveable { mutableStateOf(CoolOffTab.VAULT) }
+  var showAddSheet by rememberSaveable { mutableStateOf(false) }
   var activeDraft by remember { mutableStateOf<SharedPurchaseDraft?>(null) }
-  var selectedItemId by remember { mutableStateOf<Long?>(null) }
+  var selectedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
 
   val selectedItem: CoolOffItem? = remember(selectedItemId, uiState.items) {
     selectedItemId?.let { id -> uiState.items.firstOrNull { it.id == id } }
@@ -109,7 +111,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
   }
 
   LaunchedEffect(Unit) {
-    viewModel.events.collect { event ->
+    viewModel.events.collectLatest { event ->
       when (event) {
         is VaultEvent.ShowMessage -> {
           snackbarHostState.currentSnackbarData?.dismiss()
@@ -322,8 +324,8 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       nowMillis = uiState.nowMillis,
       settings = uiState.settings,
       onDismiss = { selectedItemId = null },
-      onSaveEdit = { title, priceCents, note ->
-        viewModel.updateParkedItem(item, title, priceCents, note)
+      onSaveEdit = { title, priceCents, category, mood, sourceUrl, note ->
+        viewModel.updateParkedItem(item, title, priceCents, category, mood, sourceUrl, note)
       },
       onSkip = {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)

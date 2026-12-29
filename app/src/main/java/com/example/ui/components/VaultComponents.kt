@@ -174,13 +174,6 @@ fun HeroSavingsCard(
     SupporterThemeStyle.COBALT -> Color(0xFF0F1E46)
     SupporterThemeStyle.AMBER -> Color(0xFF27180D)
   }
-  val cardEnd = when (settings.themeStyle) {
-    SupporterThemeStyle.GRAPHITE -> Color(0xFF1E293B)
-    SupporterThemeStyle.SAGE -> Color(0xFF134E4A)
-    SupporterThemeStyle.COBALT -> Color(0xFF1E3A8A)
-    SupporterThemeStyle.AMBER -> Color(0xFF451A03)
-  }
-  val glowAccent = MaterialTheme.colorScheme.tertiary
 
   Surface(
     modifier = modifier.fillMaxWidth(),
@@ -235,7 +228,11 @@ fun HeroSavingsCard(
               )
               Spacer(modifier = Modifier.width(6.dp))
               Text(
-                text = "${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/h",
+                text = if (settings.discreetMode) {
+                  "•••/h"
+                } else {
+                  "${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/h"
+                },
                 style = MonoBadgeStyle,
                 color = Color.White,
               )
@@ -297,7 +294,11 @@ fun HeroSavingsCard(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "$pct % · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, settings.discreetMode)}",
+              text = if (settings.discreetMode) {
+                "•• % · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, true)}"
+              } else {
+                "$pct % · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, false)}"
+              },
               style = MonoBadgeStyle,
               color = Color.White.copy(alpha = 0.88f),
             )
@@ -472,7 +473,7 @@ fun ReadyDecisionCard(
       )
       Spacer(modifier = Modifier.height(4.dp))
       Text(
-        text = "${CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)} Lebenszeit · ${item.itemMood.label}",
+        text = "${CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, settings.hourlyWageCents, settings.discreetMode)} Lebenszeit · ${item.itemMood.label}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -539,7 +540,7 @@ fun CoolingItemCard(
 ) {
   val remaining = (item.unlockAtMillis - nowMillis).coerceAtLeast(0L)
   val progress = CoolOffCalculators.coolingProgress(item.createdAtMillis, item.unlockAtMillis, nowMillis)
-  val workTime = CoolOffCalculators.formatWorkTime(item.priceCents, settings.hourlyWageCents)
+  val workTime = CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, settings.hourlyWageCents, settings.discreetMode)
 
   Card(
     modifier = modifier

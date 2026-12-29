@@ -58,6 +58,7 @@ import com.example.ui.CategorySummary
 import com.example.ui.CoolOffUiState
 import com.example.ui.theme.MonoBadgeStyle
 import com.example.ui.theme.MonoMediumStyle
+import kotlin.math.roundToInt
 
 @Composable
 fun ArchiveScreen(
@@ -106,7 +107,7 @@ fun ArchiveScreen(
                 uiState.settings.currencySymbol,
                 uiState.settings.discreetMode,
               ),
-              sub = "${uiState.skippedItems.size} Siege · ${CoolOffCalculators.formatWorkHoursCompact(uiState.totalSavedMinutes)}",
+              sub = "${uiState.skippedItems.size} Siege · ${CoolOffCalculators.formatWorkHoursCompactDiscreet(uiState.totalSavedMinutes, uiState.settings.discreetMode)}",
               accent = MaterialTheme.colorScheme.tertiary,
               modifier = Modifier.weight(1f),
             )
@@ -364,11 +365,14 @@ private fun CategoryBreakdownCard(
           }
         }
       } else {
-        val maxTotal = breakdown.maxOfOrNull { it.savedCents + it.boughtCents }?.coerceAtLeast(1L) ?: 1L
+        val maxSaved = breakdown.maxOfOrNull { it.savedCents }?.coerceAtLeast(1L) ?: 1L
         Spacer(modifier = Modifier.height(10.dp))
         breakdown.forEachIndexed { idx, row ->
-          val total = row.savedCents + row.boughtCents
-          val fraction = (total.toFloat() / maxTotal.toFloat()).coerceIn(0.06f, 1f)
+          val fraction = if (row.savedCents <= 0L) {
+            0f
+          } else {
+            (row.savedCents.toFloat() / maxSaved.toFloat()).coerceIn(0.06f, 1f)
+          }
           if (idx > 0) Spacer(modifier = Modifier.height(10.dp))
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -380,9 +384,20 @@ private fun CategoryBreakdownCard(
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "Gespart: ${CoolOffCalculators.formatMoneyWholeDiscreet(row.savedCents, currencySymbol, discreet)}",
+              text = buildString {
+                append("Gespart: ")
+                append(CoolOffCalculators.formatMoneyWholeDiscreet(row.savedCents, currencySymbol, discreet))
+                if (row.boughtCents > 0L) {
+                  append(" · Gekauft: ")
+                  append(CoolOffCalculators.formatMoneyWholeDiscreet(row.boughtCents, currencySymbol, discreet))
+                }
+              },
               style = MonoBadgeStyle,
-              color = MaterialTheme.colorScheme.tertiary,
+              color = if (row.savedCents > 0L) {
+                MaterialTheme.colorScheme.tertiary
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+              },
             )
           }
           Spacer(modifier = Modifier.height(4.dp))
@@ -498,7 +513,7 @@ private fun ArchiveItemRow(
           text = buildString {
             append(CoolOffCalculators.formatDateShort(item.decidedAtMillis ?: item.createdAtMillis))
             append(" · ")
-            append(CoolOffCalculators.formatWorkTime(item.priceCents, hourlyWageCents))
+            append(CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, hourlyWageCents, discreet))
             if (reflectionTag != null) {
               append(" · ")
               append(reflectionTag)
@@ -529,7 +544,7 @@ private fun AntiConsumerismTrophyCard(
   streak: Int,
   modifier: Modifier = Modifier,
 ) {
-  val co2Kg = (totalSavedCents / 100.0 * 0.14).toInt().coerceAtLeast(if (skippedCount > 0) 1 else 0)
+  val co2Kg = (totalSavedCents / 100.0 * 0.14).roundToInt().coerceAtLeast(if (skippedCount > 0) 1 else 0)
   val plasticGrams = (skippedCount * 180).coerceAtLeast(0)
 
   Card(

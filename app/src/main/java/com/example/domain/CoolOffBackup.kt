@@ -143,4 +143,22 @@ object CoolOffBackup {
 
     CoolOffBackupPayload(settings = parsedSettings, items = parsedItems)
   }
+
+  fun filterNewItems(
+    imported: List<CoolOffItem>,
+    existing: List<CoolOffItem>,
+  ): List<CoolOffItem> {
+    val seenKeys = existing.mapTo(mutableSetOf()) { dedupKey(it) }
+    val uniqueNew = mutableListOf<CoolOffItem>()
+    for (item in imported) {
+      val key = dedupKey(item)
+      if (seenKeys.add(key)) {
+        uniqueNew.add(item)
+      }
+    }
+    return uniqueNew
+  }
+
+  private fun dedupKey(item: CoolOffItem): String =
+    "${item.title.trim().lowercase()}|${item.priceCents}|${item.createdAtMillis}|${item.status}"
 }

@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.domain.SupporterThemeStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.math.roundToInt
 
 private val Context.coolOffDataStore: DataStore<Preferences> by
   preferencesDataStore(name = "cooloff_settings")
@@ -106,7 +107,7 @@ class UserSettingsRepository(context: Context) {
       prefs[Keys.USE_FREE_INCOME_MODE] = true
       prefs[Keys.MONTHLY_NET_CENTS] = monthlyNetCents.coerceAtLeast(0L)
       prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] = monthlyFixedCostsCents.coerceAtLeast(0L)
-      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (weeklyWorkHours * 10.0).toInt().coerceAtLeast(10)
+      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (weeklyWorkHours * 10.0).roundToInt().coerceIn(10, 1680)
       prefs[Keys.DAILY_COMMUTE_MINUTES] = dailyCommuteMinutes.coerceIn(0, 360)
       prefs[Keys.WORK_DAYS_PER_WEEK] = workDaysPerWeek.coerceIn(1, 7)
       prefs[Keys.HOURLY_WAGE_CENTS] = computedHourlyCents.coerceAtLeast(100L)
@@ -157,7 +158,7 @@ class UserSettingsRepository(context: Context) {
       prefs[Keys.USE_FREE_INCOME_MODE] = settings.useFreeIncomeMode
       prefs[Keys.MONTHLY_NET_CENTS] = settings.monthlyNetCents.coerceAtLeast(0L)
       prefs[Keys.MONTHLY_FIXED_COSTS_CENTS] = settings.monthlyFixedCostsCents.coerceAtLeast(0L)
-      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (settings.weeklyWorkHours * 10.0).toInt().coerceAtLeast(10)
+      prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] = (settings.weeklyWorkHours * 10.0).roundToInt().coerceIn(10, 1680)
       prefs[Keys.DAILY_COMMUTE_MINUTES] = settings.dailyCommuteMinutes.coerceIn(0, 360)
       prefs[Keys.WORK_DAYS_PER_WEEK] = settings.workDaysPerWeek.coerceIn(1, 7)
       prefs[Keys.DEFAULT_COOLDOWN_HOURS] = settings.defaultCooldownHours.coerceIn(1, 720)
@@ -199,21 +200,38 @@ class CoolOffRepository(private val dao: CoolOffDao) {
     dao.updateReflection(id, answer.name, nowMillis)
   }
 
-  suspend fun restoreCooling(id: Long, unlockAtMillis: Long) {
-    dao.updateDecision(id, ItemStatus.COOLING.name, null)
-    dao.updateUnlockAt(id, unlockAtMillis)
+  suspend fun restoreCooling(
+    id: Long,
+    hours: Int,
+    nowMillis: Long = System.currentTimeMillis(),
+  ) {
+    val current = dao.getById(id) ?: return
+    val safeHours = hours.coerceIn(1, 720)
+    val updated = current.copy(
+      status = ItemStatus.COOLING.name,
+      decidedAtMillis = null,
+      reflectionAnswer = ReflectionAnswer.NONE.name,
+      reflectedAtMillis = null,
+      createdAtMillis = nowMillis,
+      unlockAtMillis = nowMillis + safeHours * 3_600_000L,
+      cooldownHours = safeHours,
+    )
+    dao.updateItem(updated)
   }
 
   suspend fun extendCooldown(id: Long, extraHours: Int, nowMillis: Long = System.currentTimeMillis()) {
     val current = dao.getById(id) ?: return
+    val safeExtra = extraHours.coerceIn(1, 720)
+    val alreadyThawed = current.unlockAtMillis <= nowMillis
     val base = maxOf(current.unlockAtMillis, nowMillis)
     val updated = current.copy(
       status = ItemStatus.COOLING.name,
       decidedAtMillis = null,
       reflectionAnswer = ReflectionAnswer.NONE.name,
       reflectedAtMillis = null,
-      unlockAtMillis = base + extraHours * 3_600_000L,
-      cooldownHours = current.cooldownHours + extraHours,
+      createdAtMillis = if (alreadyThawed) nowMillis else current.createdAtMillis,
+      unlockAtMillis = base + safeExtra * 3_600_000L,
+      cooldownHours = if (alreadyThawed) safeExtra else (current.cooldownHours + safeExtra).coerceAtMost(720),
     )
     dao.updateItem(updated)
   }

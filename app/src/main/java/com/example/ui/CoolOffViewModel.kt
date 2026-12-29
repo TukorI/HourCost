@@ -26,9 +26,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class ArchiveFilter(val label: String) {
   ALL("Alle"),
@@ -116,20 +118,17 @@ data class CoolOffUiState(
     get() = items.filter { it.itemStatus == ItemStatus.COOLING }.sumOf { it.priceCents }
 
   val totalSavedMinutes: Long
-    get() = skippedItems.sumOf {
-      CoolOffCalculators.workMinutesFor(it.priceCents, settings.hourlyWageCents)
-    }
+    get() = CoolOffCalculators.workMinutesFor(totalSavedCents, settings.hourlyWageCents)
 
   val resistanceRatePercent: Int
     get() {
       val totalDecided = skippedItems.size + boughtItems.size
       if (totalDecided == 0) return 0
-      return ((skippedItems.size * 100f) / totalDecided).toInt()
+      return ((skippedItems.size * 100.0) / totalDecided).roundToInt()
     }
 
   val topTriggerMood: ImpulseMood?
     get() = items
-      .filter { it.itemStatus != ItemStatus.BOUGHT }
       .groupingBy { it.itemMood }
       .eachCount()
       .maxByOrNull { it.value }
@@ -153,7 +152,10 @@ data class CoolOffUiState(
         )
       }
       .filter { it.itemCount > 0 }
-      .sortedByDescending { it.savedCents + it.boughtCents }
+      .sortedWith(
+        compareByDescending<CategorySummary> { it.savedCents }
+          .thenByDescending { it.boughtCents },
+      )
 }
 
 class CoolOffViewModel(
@@ -197,9 +199,27 @@ class CoolOffViewModel(
 
   init {
     viewModelScope.launch {
-      while (true) {
-        nowFlow.value = System.currentTimeMillis()
-        delay(1000L)
+      repository.allItems.collectLatest { items ->
+        var previousReadyIds = items
+          .filter { it.isReady(System.currentTimeMillis()) }
+          .map { it.id }
+          .toSet()
+        while (true) {
+          val now = System.currentTimeMillis()
+          nowFlow.value = now
+          val currentReadyIds = items
+            .filter { it.isReady(now) }
+            .map { it.id }
+            .toSet()
+          if (currentReadyIds != previousReadyIds) {
+            previousReadyIds = currentReadyIds
+            CoolOffWidgetProvider.requestRefresh(appContext)
+          }
+          val hasActiveCountdown = items.any {
+            it.itemStatus == ItemStatus.COOLING && !it.isReady(now)
+          }
+          delay(if (hasActiveCountdown) 1_000L else 60_000L)
+        }
       }
     }
   }
@@ -272,6 +292,9 @@ class CoolOffViewModel(
     item: CoolOffItem,
     newTitle: String,
     newPriceCents: Long,
+    newCategory: ImpulseCategory,
+    newMood: ImpulseMood,
+    newSourceUrl: String,
     newNote: String,
   ) {
     val trimmed = newTitle.trim()
@@ -281,6 +304,9 @@ class CoolOffViewModel(
         item.copy(
           title = trimmed,
           priceCents = newPriceCents,
+          category = newCategory.name,
+          mood = newMood.name,
+          sourceUrl = newSourceUrl.trim(),
           note = newNote.trim(),
         ),
       )
@@ -367,27 +393,33 @@ class CoolOffViewModel(
 
   fun moveBackToCooling(item: CoolOffItem, hours: Int = 24) {
     viewModelScope.launch {
-      val newUnlock = System.currentTimeMillis() + hours * 3_600_000L
-      repository.restoreCooling(item.id, newUnlock)
+      val now = System.currentTimeMillis()
+      val safeHours = hours.coerceIn(1, 720)
+      val newUnlock = now + safeHours * 3_600_000L
+      repository.restoreCooling(item.id, safeHours, now)
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
       if (uiState.value.settings.notificationsEnabled) {
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
+      nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("Zurück ins Eisfach für $hours Std."))
+      _events.emit(VaultEvent.ShowMessage("Zurück ins Eisfach für $safeHours Std."))
     }
   }
 
   fun extendCooldown(item: CoolOffItem, extraHours: Int = 24) {
     viewModelScope.launch {
-      val base = maxOf(item.unlockAtMillis, System.currentTimeMillis())
-      val newUnlock = base + extraHours * 3_600_000L
-      repository.extendCooldown(item.id, extraHours)
+      val now = System.currentTimeMillis()
+      val safeExtra = extraHours.coerceIn(1, 720)
+      val base = maxOf(item.unlockAtMillis, now)
+      val newUnlock = base + safeExtra * 3_600_000L
+      repository.extendCooldown(item.id, safeExtra, now)
       if (uiState.value.settings.notificationsEnabled) {
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
+      nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage("+$extraHours Std. extra Eiszeit – sicher ist sicher."))
+      _events.emit(VaultEvent.ShowMessage("+$safeExtra Std. extra Eiszeit – sicher ist sicher."))
     }
   }
 
@@ -574,11 +606,15 @@ class CoolOffViewModel(
         payload.settings?.let { settingsRepository.restoreSettings(it) }
         val notificationsActive = payload.settings?.notificationsEnabled
           ?: uiState.value.settings.notificationsEnabled
-        if (payload.items.isNotEmpty()) {
-          val insertedIds = repository.importItems(payload.items)
+        val existingItems = repository.getAllItemsOnce()
+        val uniqueNewItems = CoolOffBackup.filterNewItems(payload.items, existingItems)
+        val skippedDuplicates = payload.items.size - uniqueNewItems.size
+
+        if (uniqueNewItems.isNotEmpty()) {
+          val insertedIds = repository.importItems(uniqueNewItems)
           if (notificationsActive) {
             val now = System.currentTimeMillis()
-            payload.items.zip(insertedIds).forEach { (item, newId) ->
+            uniqueNewItems.zip(insertedIds).forEach { (item, newId) ->
               if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
                 CoolOffReminderScheduler.scheduleUnlockReminder(appContext, newId, item.unlockAtMillis)
               } else if (
@@ -594,10 +630,20 @@ class CoolOffViewModel(
             }
           }
         }
+        if (!notificationsActive) {
+          existingItems.forEach { CoolOffReminderScheduler.cancelForItem(appContext, it.id) }
+        }
+        nowFlow.value = System.currentTimeMillis()
         CoolOffWidgetProvider.requestRefresh(appContext)
-        _events.emit(
-          VaultEvent.ShowMessage("${payload.items.size} Einträge aus Backup importiert"),
-        )
+        val message = when {
+          uniqueNewItems.isEmpty() && skippedDuplicates > 0 ->
+            "Alle $skippedDuplicates Einträge waren schon da (keine Duplikate angelegt)"
+          skippedDuplicates > 0 ->
+            "${uniqueNewItems.size} importiert ($skippedDuplicates Duplikate übersprungen)"
+          else ->
+            "${uniqueNewItems.size} Einträge aus Backup importiert"
+        }
+        _events.emit(VaultEvent.ShowMessage(message))
       }.onFailure {
         _events.emit(VaultEvent.ShowMessage("Backup-Datei konnte nicht gelesen werden"))
       }

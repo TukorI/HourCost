@@ -17,8 +17,10 @@ data class SharedPurchaseDraft(
 object CoolOffCalculators {
 
   private val urlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+  private val priceNumberPattern =
+    """(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"""
   private val priceRegex = Regex(
-    """(?:(?:€|EUR|\$|CHF)\s*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{1,2})?))|(?:(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|\$|CHF))""",
+    """(?:(?:€|EUR|\$|CHF)\s*($priceNumberPattern))|(?:($priceNumberPattern)\s*(?:€|EUR|\$|CHF))""",
     RegexOption.IGNORE_CASE,
   )
 
@@ -53,14 +55,21 @@ object CoolOffCalculators {
     dailyCommuteMinutes: Int,
     workDaysPerWeek: Int,
   ): Long? {
-    if (monthlyNetCents <= 0L || weeklyWorkHours <= 0.0) return null
+    if (monthlyNetCents <= 0L || !weeklyWorkHours.isFinite() || weeklyWorkHours <= 0.0 || weeklyWorkHours > 168.0) {
+      return null
+    }
     val freeMonthly = monthlyNetCents - monthlyFixedCostsCents.coerceAtLeast(0L)
     if (freeMonthly <= 0L) return null
-    val weeklyCommuteHours = (dailyCommuteMinutes.coerceAtLeast(0) * workDaysPerWeek.coerceIn(1, 7)) / 60.0
+    val safeCommute = dailyCommuteMinutes.coerceIn(0, 360)
+    val safeDays = workDaysPerWeek.coerceIn(1, 7)
+    val weeklyCommuteHours = (safeCommute * safeDays) / 60.0
     val monthlyTotalHours = (weeklyWorkHours + weeklyCommuteHours) * 4.3333
     if (monthlyTotalHours <= 0.0) return null
     return (freeMonthly / monthlyTotalHours).roundToLong().coerceAtLeast(100L)
   }
+
+  private val dotThousandsRegex = Regex("""^\d{1,3}(?:\.\d{3})+$""")
+  private val commaThousandsRegex = Regex("""^\d{1,3}(?:,\d{3})+$""")
 
   fun parsePriceToCents(raw: String): Long? {
     val cleaned = raw
@@ -82,6 +91,8 @@ object CoolOffCalculators {
           cleaned.replace(",", "")
         }
       }
+      dotThousandsRegex.matches(cleaned) -> cleaned.replace(".", "")
+      commaThousandsRegex.matches(cleaned) -> cleaned.replace(",", "")
       cleaned.contains(",") -> cleaned.replace(",", ".")
       else -> cleaned
     }
@@ -107,6 +118,9 @@ object CoolOffCalculators {
     }
   }
 
+  fun formatWorkTimeDiscreet(priceCents: Long, hourlyWageCents: Long, discreet: Boolean): String =
+    if (discreet) "•• Std." else formatWorkTime(priceCents, hourlyWageCents)
+
   fun formatWorkHoursCompact(totalMinutes: Long): String {
     if (totalMinutes <= 0L) return "0 Std."
     val hours = totalMinutes / 60L
@@ -118,11 +132,43 @@ object CoolOffCalculators {
     }
   }
 
-  fun formatWorkDaysHint(priceCents: Long, hourlyWageCents: Long): String {
+  fun formatWorkHoursCompactDiscreet(totalMinutes: Long, discreet: Boolean): String =
+    if (discreet) "••h" else formatWorkHoursCompact(totalMinutes)
+
+  fun formatWorkDaysHint(
+    priceCents: Long,
+    hourlyWageCents: Long,
+    hoursPerWorkDay: Double = 8.0,
+  ): String {
+    val safeHoursPerDay = hoursPerWorkDay.coerceIn(1.0, 16.0)
     val hours = workMinutesFor(priceCents, hourlyWageCents) / 60.0
-    val days = hours / 8.0
+    val days = hours / safeHoursPerDay
     val formatted = String.format(Locale.GERMANY, "%.1f", days)
     return if (days >= 1.0) "≈ $formatted Arbeitstage" else "≈ ${formatWorkTime(priceCents, hourlyWageCents)} Arbeit"
+  }
+
+  fun formatWorkDaysOptional(
+    priceCents: Long,
+    hourlyWageCents: Long,
+    hoursPerWorkDay: Double = 8.0,
+  ): String? {
+    val safeHoursPerDay = hoursPerWorkDay.coerceIn(1.0, 16.0)
+    val hours = workMinutesFor(priceCents, hourlyWageCents) / 60.0
+    val days = hours / safeHoursPerDay
+    if (days < 1.0) return null
+    val formatted = String.format(Locale.GERMANY, "%.1f", days)
+    return "≈ $formatted Arbeitstage"
+  }
+
+  fun normalizeExternalUrl(raw: String): String? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    val lower = trimmed.lowercase(Locale.ROOT)
+    return when {
+      lower.startsWith("https://") || lower.startsWith("http://") -> trimmed
+      lower.contains("://") || lower.startsWith("javascript:") || lower.startsWith("file:") -> null
+      else -> "https://$trimmed"
+    }
   }
 
   fun formatCountdown(remainingMillis: Long): String {
@@ -193,12 +239,13 @@ object CoolOffCalculators {
 
   fun buildCsvExport(items: List<CoolOffItem>, hourlyWageCents: Long, currencySymbol: String): String {
     val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
-    val header = "id,title,price,currency,work_minutes,category,mood,status,cooldown_hours,created_at,decided_at,url,note"
+    val header = "id,title,price,currency,work_minutes,category,mood,status,cooldown_hours,created_at,decided_at,reflection_answer,reflected_at,url,note"
     val rows = items.map { item ->
       val priceDecimal = String.format(Locale.US, "%.2f", item.priceCents / 100.0)
       val mins = workMinutesFor(item.priceCents, hourlyWageCents)
       val created = dateFormat.format(Date(item.createdAtMillis))
       val decided = item.decidedAtMillis?.let { dateFormat.format(Date(it)) } ?: ""
+      val reflected = item.reflectedAtMillis?.let { dateFormat.format(Date(it)) } ?: ""
       listOf(
         item.id.toString(),
         csvCell(item.title),
@@ -211,6 +258,8 @@ object CoolOffCalculators {
         item.cooldownHours.toString(),
         csvCell(created),
         csvCell(decided),
+        item.reflectionAnswer,
+        csvCell(reflected),
         csvCell(item.sourceUrl),
         csvCell(item.note),
       ).joinToString(",")
@@ -219,7 +268,14 @@ object CoolOffCalculators {
   }
 
   private fun csvCell(value: String): String {
-    val escaped = value.replace("\"", "\"\"")
+    val neutralized = if (
+      value.isNotEmpty() && value[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')
+    ) {
+      "'$value"
+    } else {
+      value
+    }
+    val escaped = neutralized.replace("\"", "\"\"")
     return "\"$escaped\""
   }
 }

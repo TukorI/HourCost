@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,13 +73,13 @@ fun AddItemSheet(
   ) -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  var title by remember(initialDraft) { mutableStateOf(initialDraft?.title ?: "") }
-  var priceInput by remember(initialDraft) { mutableStateOf(initialDraft?.priceInput ?: "") }
-  var sourceUrl by remember(initialDraft) { mutableStateOf(initialDraft?.url ?: "") }
-  var note by remember(initialDraft) { mutableStateOf("") }
-  var category by remember { mutableStateOf(ImpulseCategory.TECH) }
-  var mood by remember { mutableStateOf(ImpulseMood.ANGEBOT) }
-  var cooldownHours by remember(settings.defaultCooldownHours) {
+  var title by rememberSaveable(initialDraft) { mutableStateOf(initialDraft?.title ?: "") }
+  var priceInput by rememberSaveable(initialDraft) { mutableStateOf(initialDraft?.priceInput ?: "") }
+  var sourceUrl by rememberSaveable(initialDraft) { mutableStateOf(initialDraft?.url ?: "") }
+  var note by rememberSaveable(initialDraft) { mutableStateOf("") }
+  var category by rememberSaveable { mutableStateOf(ImpulseCategory.TECH) }
+  var mood by rememberSaveable { mutableStateOf(ImpulseMood.ANGEBOT) }
+  var cooldownHours by rememberSaveable(settings.defaultCooldownHours) {
     mutableIntStateOf(settings.defaultCooldownHours)
   }
 
@@ -177,8 +178,13 @@ fun AddItemSheet(
                 style = MonoLargeStyle,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
+              val hoursPerWorkDay = if (settings.useFreeIncomeMode) {
+                (settings.weeklyWorkHours / settings.workDaysPerWeek.coerceIn(1, 7)).coerceIn(1.0, 16.0)
+              } else {
+                8.0
+              }
               Text(
-                text = "${CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents)} bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std.",
+                text = "${CoolOffCalculators.formatWorkDaysHint(cents, settings.hourlyWageCents, hoursPerWorkDay)} bei ${CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol)}/Std.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
               )
