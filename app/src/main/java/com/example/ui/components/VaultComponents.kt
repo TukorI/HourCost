@@ -183,45 +183,15 @@ fun HeroSavingsCard(
 
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(24.dp),
+    shape = RoundedCornerShape(16.dp),
     color = cardBase,
-    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
   ) {
-    Box(
+    Column(
       modifier = Modifier
         .fillMaxWidth()
-        .background(Brush.linearGradient(listOf(cardBase, cardEnd))),
+        .padding(20.dp),
     ) {
-      // Minimalist geometric architectural arcs instead of generic gradients or photos
-      Canvas(modifier = Modifier.matchParentSize()) {
-        drawCircle(
-          brush = Brush.radialGradient(
-            colors = listOf(glowAccent.copy(alpha = 0.20f), Color.Transparent),
-            center = Offset(size.width * 0.92f, size.height * 0.14f),
-            radius = size.width * 0.62f,
-          ),
-          radius = size.width * 0.62f,
-          center = Offset(size.width * 0.92f, size.height * 0.14f),
-        )
-        drawCircle(
-          color = Color.White.copy(alpha = 0.045f),
-          radius = size.width * 0.44f,
-          center = Offset(size.width * 0.95f, size.height * 0.12f),
-          style = Stroke(width = 1.dp.toPx()),
-        )
-        drawCircle(
-          color = Color.White.copy(alpha = 0.03f),
-          radius = size.width * 0.60f,
-          center = Offset(size.width * 0.95f, size.height * 0.12f),
-          style = Stroke(width = 1.dp.toPx()),
-        )
-      }
-
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(22.dp),
-      ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
@@ -350,7 +320,6 @@ fun HeroSavingsCard(
       }
     }
   }
-}
 
 @Composable
 private fun HeroMetricPill(

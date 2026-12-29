@@ -138,10 +138,10 @@ private data class Quad(
 )
 
 val CoolOffShapes = Shapes(
-  small = RoundedCornerShape(10.dp),
-  medium = RoundedCornerShape(16.dp),
-  large = RoundedCornerShape(20.dp),
-  extraLarge = RoundedCornerShape(26.dp),
+  small = RoundedCornerShape(6.dp),
+  medium = RoundedCornerShape(10.dp),
+  large = RoundedCornerShape(14.dp),
+  extraLarge = RoundedCornerShape(16.dp),
 )
 
 @Composable
