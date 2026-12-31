@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ImpulseCategory
+import com.example.data.ImpulseMood
 import com.example.data.ItemStatus
 import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
@@ -73,6 +74,7 @@ import com.example.domain.SatireCopy
 import com.example.domain.SupporterThemeStyle
 import com.example.ui.theme.MonoBadgeStyle
 import com.example.ui.theme.MonoMediumStyle
+import java.util.Locale
 
 fun categoryIcon(category: ImpulseCategory): ImageVector = when (category) {
   ImpulseCategory.TECH -> Icons.Outlined.Devices
@@ -301,12 +303,14 @@ fun HeroSavingsCard(
               modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(8.dp))
+            val isGerman = Locale.getDefault().language.equals("de", ignoreCase = true)
+            val pctLabel = if (settings.discreetMode) {
+              if (isGerman) "•• %" else "••%"
+            } else {
+              if (isGerman) "$pct %" else "$pct%"
+            }
             Text(
-              text = if (settings.discreetMode) {
-                "•• % · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, true)}"
-              } else {
-                "$pct % · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, false)}"
-              },
+              text = "$pctLabel · ${CoolOffCalculators.formatMoneyWholeDiscreet(settings.savingsGoalCents, settings.currencySymbol, settings.discreetMode)}",
               style = MonoBadgeStyle,
               color = Color.White.copy(alpha = 0.88f),
             )
@@ -460,6 +464,7 @@ fun ReadyDecisionCard(
   onBuy: () -> Unit,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  nowMillis: Long = System.currentTimeMillis(),
 ) {
   Card(
     modifier = modifier
@@ -534,20 +539,45 @@ fun ReadyDecisionCard(
         overflow = TextOverflow.Ellipsis,
       )
       Spacer(modifier = Modifier.height(4.dp))
+      val readyBudgetCompact = if (settings.budgetMode && settings.freeMonthlyBudgetCents > 0L) {
+        val basisCents = if (item.isSubscription) item.monthlyPriceCents else item.priceCents
+        CoolOffCalculators.formatBudgetShareCompact(
+          basisCents,
+          settings.freeMonthlyBudgetCents,
+          settings.discreetMode,
+        )
+      } else {
+        null
+      }
       Text(
-        text = stringResource(
-          R.string.ready_work_mood,
-          CoolOffCalculators.formatWorkTimeDiscreet(
-            item.priceCents,
-            settings.hourlyWageCents,
-            settings.discreetMode,
-          ),
-          item.itemMood.label,
-        ),
+        text = if (readyBudgetCompact != null) {
+          stringResource(R.string.ready_budget_mood, readyBudgetCompact, item.itemMood.label)
+        } else {
+          stringResource(
+            R.string.ready_work_mood,
+            CoolOffCalculators.formatWorkTimeDiscreet(
+              item.priceCents,
+              settings.hourlyWageCents,
+              settings.discreetMode,
+            ),
+            item.itemMood.label,
+          )
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Spacer(modifier = Modifier.height(4.dp))
+      val elapsedText = CoolOffCalculators.formatElapsedSinceParked(item.createdAtMillis, nowMillis)
+      Text(
+        text = if (item.itemMood == ImpulseMood.ANGEBOT) {
+          stringResource(R.string.ready_deal_reminder, elapsedText)
+        } else {
+          stringResource(R.string.ready_parked_elapsed, elapsedText)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.secondary,
+      )
+      Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = stringResource(R.string.ready_prompt),
         style = MaterialTheme.typography.bodySmall,
@@ -677,16 +707,34 @@ fun CoolingItemCard(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+          val coolingBudgetCompact = if (settings.budgetMode && settings.freeMonthlyBudgetCents > 0L) {
+            val basisCents = if (item.isSubscription) item.monthlyPriceCents else item.priceCents
+            CoolOffCalculators.formatBudgetShareCompact(
+              basisCents,
+              settings.freeMonthlyBudgetCents,
+              settings.discreetMode,
+            )
+          } else {
+            null
+          }
           Surface(
             shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.weight(1f, fill = false),
           ) {
             Text(
-              text = stringResource(
-                if (item.isSubscription) R.string.cooling_work_badge_sub else R.string.cooling_work_badge,
-                workTime,
-              ),
+              text = if (coolingBudgetCompact != null) {
+                if (item.isSubscription) {
+                  stringResource(R.string.cooling_budget_badge_sub, coolingBudgetCompact)
+                } else {
+                  coolingBudgetCompact
+                }
+              } else {
+                stringResource(
+                  if (item.isSubscription) R.string.cooling_work_badge_sub else R.string.cooling_work_badge,
+                  workTime,
+                )
+              },
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
@@ -822,7 +870,10 @@ fun EmptyVaultHero(
               fontWeight = FontWeight.SemiBold,
               color = MaterialTheme.colorScheme.onSurface,
             )
+            val isGerman = Locale.getDefault().language.equals("de", ignoreCase = true)
             val emptySubText = when {
+              settings.discreetMode && settings.budgetMode ->
+                stringResource(R.string.empty_example_sub_budget, if (isGerman) "•• % Budget" else "••% budget")
               settings.discreetMode -> stringResource(R.string.empty_example_sub, wageHintDisplay)
               settings.budgetMode && settings.freeMonthlyBudgetCents > 0L -> {
                 CoolOffCalculators.formatBudgetShareHint(12_000L, settings.freeMonthlyBudgetCents)?.let { hint ->

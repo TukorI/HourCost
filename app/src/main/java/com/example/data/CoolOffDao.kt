@@ -40,7 +40,4 @@ interface CoolOffDao {
     "UPDATE cooling_items SET reflectionAnswer = :answer, reflectedAtMillis = :reflectedAt WHERE id = :id"
   )
   suspend fun updateReflection(id: Long, answer: String, reflectedAt: Long)
-
-  @Query("UPDATE cooling_items SET unlockAtMillis = :newUnlockAt WHERE id = :id")
-  suspend fun updateUnlockAt(id: Long, newUnlockAt: Long)
 }

@@ -18,11 +18,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MoreTime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ShoppingBag
@@ -70,6 +72,8 @@ import com.example.domain.CoolOffCalculators
 import com.example.domain.SatireCopy
 import com.example.ui.theme.MonoLargeStyle
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val MAX_EDIT_CENTS = 100_000_000L
 
@@ -124,6 +128,7 @@ fun ItemDetailSheet(
   var editUrl by rememberSaveable(item.id, item.sourceUrl) { mutableStateOf(item.sourceUrl) }
   var editNote by rememberSaveable(item.id, item.note) { mutableStateOf(item.note) }
   var showEarlyBuyConfirm by rememberSaveable(item.id) { mutableStateOf(false) }
+  var todayPriceInput by rememberSaveable(item.id, item.priceCents) { mutableStateOf("") }
 
   fun resetEditFields() {
     editTitle = item.title
@@ -289,6 +294,22 @@ fun ItemDetailSheet(
                 onCheckedChange = { editIsSubscription = it },
                 modifier = Modifier.testTag("detail_edit_subscription_switch"),
               )
+            }
+            AnimatedVisibility(visible = editIsSubscription && parsedEditCents != null && parsedEditCents > 0L && effectiveEditCents != null) {
+              val monthly = parsedEditCents ?: 0L
+              val annual = effectiveEditCents ?: 0L
+              if (monthly > 0L && annual > 0L) {
+                Text(
+                  text = stringResource(
+                    R.string.add_sub_annual_preview,
+                    CoolOffCalculators.formatMoney(annual, settings.currencySymbol),
+                    CoolOffCalculators.formatMoney(monthly, settings.currencySymbol),
+                  ),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.secondary,
+                  modifier = Modifier.padding(top = 2.dp, start = 4.dp),
+                )
+              }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -523,6 +544,114 @@ fun ItemDetailSheet(
         )
       }
 
+      if (item.itemStatus == ItemStatus.COOLING && isReady && !isEditing) {
+        Spacer(modifier = Modifier.height(14.dp))
+        val elapsedText = CoolOffCalculators.formatElapsedSinceParked(item.createdAtMillis, nowMillis)
+        val parsedTodayCents = remember(todayPriceInput) {
+          CoolOffCalculators.parsePriceToCents(todayPriceInput)?.takeIf { it > 0L }
+        }
+        val effectiveTodayCents = remember(parsedTodayCents, item.isSubscription) {
+          val raw = parsedTodayCents ?: return@remember null
+          val total = if (item.isSubscription) raw * 12L else raw
+          total.takeIf { it in 1L..MAX_EDIT_CENTS }
+        }
+        Surface(
+          modifier = Modifier.fillMaxWidth(),
+          shape = RoundedCornerShape(16.dp),
+          color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.30f)),
+        ) {
+          Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Icon(
+                imageVector = Icons.Outlined.LocalOffer,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(
+                text = stringResource(R.string.detail_price_check_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+              text = if (item.itemMood == ImpulseMood.ANGEBOT) {
+                stringResource(R.string.detail_price_check_deal_sub, elapsedText)
+              } else {
+                stringResource(R.string.detail_price_check_parked_sub, elapsedText)
+              },
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+              value = todayPriceInput,
+              onValueChange = { todayPriceInput = it },
+              label = {
+                Text(
+                  stringResource(
+                    if (item.isSubscription) R.string.detail_price_check_sub_label else R.string.detail_price_check_label,
+                    settings.currencySymbol,
+                  ),
+                )
+              },
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("detail_price_check_input"),
+            )
+            if (effectiveTodayCents != null) {
+              val delta = effectiveTodayCents - item.priceCents
+              val pct = ((abs(delta).toDouble() / item.priceCents.coerceAtLeast(1L).toDouble()) * 100.0).roundToInt()
+              val formattedDiff = CoolOffCalculators.formatMoney(abs(delta), settings.currencySymbol)
+              Spacer(modifier = Modifier.height(8.dp))
+              val verdictColor = when {
+                delta < 0L -> MaterialTheme.colorScheme.tertiary
+                delta > 0L -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+              }
+              Text(
+                text = when {
+                  delta < 0L -> stringResource(R.string.detail_price_check_cheaper, formattedDiff, pct)
+                  delta > 0L -> stringResource(R.string.detail_price_check_pricier, formattedDiff, pct)
+                  else -> stringResource(R.string.detail_price_check_same)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = verdictColor,
+              )
+              if (delta != 0L) {
+                Spacer(modifier = Modifier.height(8.dp))
+                FilledTonalButton(
+                  onClick = {
+                    onSaveEdit(
+                      item.title,
+                      effectiveTodayCents,
+                      item.itemCategory,
+                      item.itemMood,
+                      item.sourceUrl,
+                      item.note,
+                      item.isSubscription,
+                    )
+                    todayPriceInput = ""
+                  },
+                  shape = RoundedCornerShape(12.dp),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("detail_price_check_apply_button"),
+                ) {
+                  Text(stringResource(R.string.detail_price_check_apply))
+                }
+              }
+            }
+          }
+        }
+      }
+
       if (item.note.isNotBlank()) {
         Spacer(modifier = Modifier.height(14.dp))
         Surface(
@@ -652,6 +781,16 @@ fun ItemDetailSheet(
   }
 
   if (showEarlyBuyConfirm) {
+    val budgetCompact = if (settings.budgetMode && settings.freeMonthlyBudgetCents > 0L) {
+      val basisCents = if (item.isSubscription) item.monthlyPriceCents else item.priceCents
+      CoolOffCalculators.formatBudgetShareCompact(
+        basisCents,
+        settings.freeMonthlyBudgetCents,
+        settings.discreetMode,
+      )
+    } else {
+      null
+    }
     val workTime = CoolOffCalculators.formatWorkTimeDiscreet(
       item.priceCents,
       settings.hourlyWageCents,
@@ -662,12 +801,21 @@ fun ItemDetailSheet(
       title = { Text(stringResource(R.string.early_buy_title)) },
       text = {
         Text(
-          stringResource(
-            R.string.early_buy_body,
-            item.title,
-            CoolOffCalculators.formatShortRemaining(remaining),
-            workTime,
-          ),
+          if (budgetCompact != null) {
+            stringResource(
+              R.string.early_buy_body_budget,
+              item.title,
+              CoolOffCalculators.formatShortRemaining(remaining),
+              budgetCompact,
+            )
+          } else {
+            stringResource(
+              R.string.early_buy_body,
+              item.title,
+              CoolOffCalculators.formatShortRemaining(remaining),
+              workTime,
+            )
+          },
         )
       },
       confirmButton = {

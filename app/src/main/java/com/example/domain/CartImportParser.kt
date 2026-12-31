@@ -47,10 +47,16 @@ object CartImportParser {
 
   private val summaryLineKeywords = listOf(
     "zwischensumme", "subtotal", "gesamtsumme", "gesamtbetrag", "endbetrag",
-    "versandkosten", "lieferkosten", "shipping", "delivery fee", "mwst", "vat",
-    "steuer", "rabatt", "discount", "gutschein", "coupon", "zahlbetrag",
-    "inkl. mwst", "zzgl. versand", "order total", "grand total", "cart total",
-    "summe:", "total:", "gesamt:",
+    "versandkosten", "lieferkosten", "delivery fee", "zahlbetrag",
+    "order total", "grand total", "cart total", "summe:", "total:", "gesamt:",
+    "inkl. mwst", "zzgl. versand", "hinweis:", "alle preise",
+  )
+  private val summaryPrefixKeywords = listOf(
+    "mwst", "vat", "steuer", "rabatt", "discount", "gutschein", "coupon", "shipping",
+  )
+  private val summaryPrefixRegex = Regex(
+    """^(?:${summaryPrefixKeywords.joinToString("|") { Regex.escape(it) }})(?:[\s.:%€$0-9]|$)""",
+    RegexOption.IGNORE_CASE,
   )
   private val noiseLineKeywords = setOf(
     "auf lager", "in stock", "sofort lieferbar", "lieferbar", "löschen", "entfernen",
@@ -260,7 +266,11 @@ object CartImportParser {
 
   private fun parseJsonPrice(value: Any?, assumeCents: Boolean): Long? = when (value) {
     null -> null
-    is String -> CoolOffCalculators.parsePriceToCents(value)?.takeIf { it > 0L }
+    is String -> if (assumeCents) {
+      parseCellPrice(value, unitIsCents = true)
+    } else {
+      CoolOffCalculators.parsePriceToCents(value)?.takeIf { it > 0L }
+    }
     is Number -> {
       val d = value.toDouble()
       if (!d.isFinite() || d <= 0.0) return null
@@ -330,10 +340,8 @@ object CartImportParser {
 
     val results = mutableListOf<CartImportItem>()
     for (row in dataRows) {
-      val rawLineJoined = row.joinToString(" ").lowercase(Locale.ROOT)
-      if (summaryLineKeywords.any { rawLineJoined.contains(it) }) continue
-
       val rawTitle = row.getOrNull(resolvedTitleCol)?.trim().orEmpty()
+      if (isCsvSummaryRow(rawTitle)) continue
       val rawUrl = row.getOrNull(resolvedUrlCol)?.trim().orEmpty()
         .ifEmpty { row.firstOrNull { urlRegex.containsMatchIn(it) }?.let { urlRegex.find(it)?.value }.orEmpty() }
       val qty = row.getOrNull(resolvedQtyCol)?.trim()
@@ -379,12 +387,33 @@ object CartImportParser {
     }?.index ?: -1
   }
 
+  private fun isSummaryText(text: String): Boolean {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return false
+    val lower = trimmed.lowercase(Locale.ROOT)
+    return summaryLineKeywords.any { lower.contains(it) } ||
+      summaryPrefixRegex.containsMatchIn(trimmed)
+  }
+
+  private fun isCsvSummaryRow(titleCell: String): Boolean {
+    val trimmed = titleCell.trim()
+    if (trimmed.isEmpty()) return false
+    val lower = trimmed.lowercase(Locale.ROOT)
+    return summaryLineKeywords.any { lower.startsWith(it) || lower == it } ||
+      summaryPrefixRegex.containsMatchIn(trimmed)
+  }
+
   private fun parseCellPrice(cell: String, unitIsCents: Boolean): Long? {
-    if (cell.isBlank()) return null
+    val trimmed = cell.trim()
+    if (trimmed.isEmpty()) return null
     if (unitIsCents) {
-      return cell.filter { it.isDigit() }.toLongOrNull()?.takeIf { it > 0L }
+      val cleaned = trimmed.replace(Regex("""\s+"""), "").replace(',', '.')
+      cleaned.toLongOrNull()?.let { return it.takeIf { v -> v in 1L..MAX_PRICE_CENTS } }
+      val asDouble = cleaned.toDoubleOrNull() ?: return null
+      if (!asDouble.isFinite() || asDouble <= 0.0) return null
+      return asDouble.roundToLong().takeIf { it in 1L..MAX_PRICE_CENTS }
     }
-    return CoolOffCalculators.parsePriceToCents(cell)?.takeIf { it > 0L }
+    return CoolOffCalculators.parsePriceToCents(trimmed)?.takeIf { it > 0L }
   }
 
   private fun detectDelimiter(sampleLines: List<String>): Char? {
@@ -392,8 +421,11 @@ object CartImportParser {
     for (delim in candidates) {
       val counts = sampleLines.map { splitCsvLine(it, delim).size }
       val first = counts.first()
-      if (first >= 2 && counts.count { it == first } >= sampleLines.size.coerceAtMost(3) &&
-        counts.all { it >= 2 }
+      val requiredMatches = sampleLines.size.coerceAtMost(3).coerceAtLeast(2)
+      if (
+        first >= 2 &&
+        counts.count { it == first } >= requiredMatches &&
+        counts.count { it >= 2 } >= (sampleLines.size + 1) / 2
       ) {
         return delim
       }
@@ -437,8 +469,7 @@ object CartImportParser {
     var pendingQty = 1
 
     for (line in rawLines) {
-      val lower = line.lowercase(Locale.ROOT)
-      if (summaryLineKeywords.any { lower.contains(it) }) {
+      if (isSummaryText(line)) {
         pendingTitle = null
         pendingUrl = ""
         pendingQty = 1
@@ -479,17 +510,20 @@ object CartImportParser {
       if (priceMatch != null) {
         val rawPrice = priceMatch.groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()
         val cents = CoolOffCalculators.parsePriceToCents(rawPrice) ?: 0L
-        var titleCandidate = withoutUrl.replace(priceMatch.value, "")
+        var titleCandidate = currencyPriceRegex.replace(withoutUrl, "")
           .replace(leadingBulletRegex, "")
           .trim(' ', '-', '–', '—', '|', ':', '\t', ',')
 
         var qty = 1
+        var hasExplicitQty = false
         leadingQtyRegex.matchEntire(titleCandidate)?.let { m ->
           qty = m.groupValues[1].toIntOrNull()?.coerceIn(1, 999) ?: 1
+          hasExplicitQty = true
           titleCandidate = m.groupValues[2].trim()
         }
         trailingQtyRegex.find(titleCandidate)?.let { m ->
           qty = m.groupValues[1].toIntOrNull()?.coerceIn(1, 999) ?: qty
+          hasExplicitQty = true
           titleCandidate = titleCandidate.removeRange(m.range).trim()
         }
 
@@ -500,7 +534,7 @@ object CartImportParser {
             index = results.size,
             rawTitle = effectiveTitle,
             unitCents = cents,
-            quantity = if (qty > 1) qty else pendingQty,
+            quantity = if (hasExplicitQty) qty else pendingQty,
             explicitTotalCents = null,
             rawUrl = effectiveUrl,
             locale = locale,
@@ -530,8 +564,13 @@ object CartImportParser {
           qty = m.groupValues[1].toIntOrNull()?.coerceIn(1, 999) ?: 1
           titlePart = m.groupValues[2].trim()
         }
+        val carriedUrl = when {
+          urlMatch.isNotEmpty() -> urlMatch
+          pendingTitle == null -> pendingUrl
+          else -> ""
+        }
         pendingTitle = titlePart
-        pendingUrl = urlMatch
+        pendingUrl = carriedUrl
         pendingQty = qty
       }
     }

@@ -442,4 +442,300 @@ class CoolOffCalculatorsTest {
     assertEquals(1, textResult.items.size)
     assertEquals(2999L, textResult.items[0].totalPriceCents)
   }
+
+  @Test
+  fun parsePriceToCents_handlesEuroUsdAndCompactBudgetFormatting() {
+    assertEquals(7990L, CoolOffCalculators.parsePriceToCents("79,90 Euro"))
+    assertEquals(7990L, CoolOffCalculators.parsePriceToCents("79,90 EURO"))
+    assertEquals(2999L, CoolOffCalculators.parsePriceToCents("29.99 USD"))
+    assertEquals(4500L, CoolOffCalculators.parsePriceToCents("45 chf"))
+
+    assertEquals("25 % Budget", CoolOffCalculators.formatBudgetShareCompact(10_000L, 40_000L, discreet = false, locale = Locale.GERMANY))
+    assertEquals("25% budget", CoolOffCalculators.formatBudgetShareCompact(10_000L, 40_000L, discreet = false, locale = Locale.US))
+    assertEquals("•• % Budget", CoolOffCalculators.formatBudgetShareCompact(10_000L, 40_000L, discreet = true, locale = Locale.GERMANY))
+    assertNull(CoolOffCalculators.formatBudgetShareCompact(10_000L, 0L, discreet = false, locale = Locale.GERMANY))
+  }
+
+  @Test
+  fun productHumor_avoidsSubstringFalsePositivesAndRespectsSpecificRuleOrder() {
+    val suitcase = com.example.domain.ProductHumor.analyzeProduct("Samsonite Suitcase", "", Locale.US)
+    assertEquals("bag", suitcase.tag)
+    assertEquals(com.example.data.ImpulseCategory.MODE, suitcase.category)
+
+    val switchOled = com.example.domain.ProductHumor.analyzeProduct("Nintendo Switch OLED", "", Locale.GERMANY)
+    assertEquals("gaming", switchOled.tag)
+    assertEquals(com.example.data.ImpulseCategory.HOBBY, switchOled.category)
+
+    val networkSwitch = com.example.domain.ProductHumor.analyzeProduct("TP-Link 8-Port Network Switch", "", Locale.US)
+    assertEquals("gadget", networkSwitch.tag)
+    assertEquals(com.example.data.ImpulseCategory.TECH, networkSwitch.category)
+    assertFalse(networkSwitch.roast.contains("€"))
+
+    val tripod = com.example.domain.ProductHumor.analyzeProduct("Water Resistant Content Creator Tripod", "", Locale.US)
+    assertTrue(tripod.tag != "fitness")
+
+    val ergonomicThing = com.example.domain.ProductHumor.analyzeProduct("Praktischer Magnetischer Halter", "", Locale.GERMANY)
+    assertTrue(ergonomicThing.tag != "decor")
+
+    val coatedPan = com.example.domain.ProductHumor.analyzeProduct("Non-Stick Coated Cast Iron Pan", "", Locale.US)
+    assertTrue(coatedPan.tag != "clothing")
+  }
+
+  @Test
+  fun cartImportParser_handlesDualSalePricesUrlBeforeTitleAndCsvFooter() {
+    val saleLine = "Sony WH-1000XM5 249,00 € 399,00 €"
+    val saleResult = com.example.domain.CartImportParser.parse(saleLine, Locale.GERMANY)
+    assertEquals(1, saleResult.items.size)
+    assertEquals(24900L, saleResult.items[0].totalPriceCents)
+    assertFalse(saleResult.items[0].title.contains("399"))
+
+    val urlFirst = """
+      https://shop.de/sony-xm5
+      Sony WH-1000XM5
+      279,00 €
+    """.trimIndent()
+    val urlFirstResult = com.example.domain.CartImportParser.parse(urlFirst, Locale.GERMANY)
+    assertEquals(1, urlFirstResult.items.size)
+    assertEquals("https://shop.de/sony-xm5", urlFirstResult.items[0].url)
+    assertEquals(27900L, urlFirstResult.items[0].totalPriceCents)
+
+    val csvWithFooter = """
+      Produkt;Preis
+      Kaffeemühle;49,90 €
+      Milchkanne;19,90 €
+      Hinweis: Alle Preise inkl. MwSt.
+    """.trimIndent()
+    val csvResult = com.example.domain.CartImportParser.parse(csvWithFooter, Locale.GERMANY)
+    assertEquals(com.example.domain.CartImportFormat.CSV, csvResult.format)
+    assertEquals(2, csvResult.items.size)
+  }
+
+  @Test
+  fun recommendedCooldownHoursForPrice_appliesPriceTiers() {
+    assertEquals(24, CoolOffCalculators.recommendedCooldownHoursForPrice(999L))
+    assertEquals(24, CoolOffCalculators.recommendedCooldownHoursForPrice(2_999L))
+    assertEquals(72, CoolOffCalculators.recommendedCooldownHoursForPrice(3_000L))
+    assertEquals(72, CoolOffCalculators.recommendedCooldownHoursForPrice(14_999L))
+    assertEquals(168, CoolOffCalculators.recommendedCooldownHoursForPrice(15_000L))
+    assertEquals(168, CoolOffCalculators.recommendedCooldownHoursForPrice(49_999L))
+    assertEquals(336, CoolOffCalculators.recommendedCooldownHoursForPrice(50_000L))
+    assertEquals(336, CoolOffCalculators.recommendedCooldownHoursForPrice(250_000L))
+  }
+
+  @Test
+  fun formatElapsedSinceParked_formatsHoursAndDaysInDeAndEn() {
+    val base = 1_700_000_000_000L
+    assertEquals("vor < 1 Std.", CoolOffCalculators.formatElapsedSinceParked(base, base + 20 * 60_000L, Locale.GERMANY))
+    assertEquals("< 1h ago", CoolOffCalculators.formatElapsedSinceParked(base, base + 20 * 60_000L, Locale.US))
+    assertEquals("vor 5 Std.", CoolOffCalculators.formatElapsedSinceParked(base, base + 5 * 3_600_000L, Locale.GERMANY))
+    assertEquals("5h ago", CoolOffCalculators.formatElapsedSinceParked(base, base + 5 * 3_600_000L, Locale.US))
+    assertEquals("vor 1 Tag", CoolOffCalculators.formatElapsedSinceParked(base, base + 24 * 3_600_000L, Locale.GERMANY))
+    assertEquals("1 day ago", CoolOffCalculators.formatElapsedSinceParked(base, base + 24 * 3_600_000L, Locale.US))
+    assertEquals("vor 4 Tagen", CoolOffCalculators.formatElapsedSinceParked(base, base + 96 * 3_600_000L, Locale.GERMANY))
+    assertEquals("4 days ago", CoolOffCalculators.formatElapsedSinceParked(base, base + 96 * 3_600_000L, Locale.US))
+  }
+
+  @Test
+  fun wrappedSummary_computesPeriodMetricsBestStreakAndBiggestSkip() {
+    val cal = java.util.Calendar.getInstance()
+    cal.set(2026, java.util.Calendar.DECEMBER, 15, 12, 0, 0)
+    val dec2026 = cal.timeInMillis
+    cal.set(2026, java.util.Calendar.NOVEMBER, 10, 12, 0, 0)
+    val nov2026 = cal.timeInMillis
+    cal.set(2025, java.util.Calendar.JUNE, 5, 12, 0, 0)
+    val jun2025 = cal.timeInMillis
+
+    val items = listOf(
+      CoolOffItem(
+        id = 1L,
+        title = "Old Headphones",
+        priceCents = 25_000L,
+        category = com.example.data.ImpulseCategory.TECH.name,
+        mood = com.example.data.ImpulseMood.ANGEBOT.name,
+        status = ItemStatus.SKIPPED.name,
+        createdAtMillis = jun2025,
+        decidedAtMillis = jun2025,
+      ),
+      CoolOffItem(
+        id = 2L,
+        title = "Impulse Jacket",
+        priceCents = 9_000L,
+        category = com.example.data.ImpulseCategory.MODE.name,
+        mood = com.example.data.ImpulseMood.STRESS.name,
+        status = ItemStatus.BOUGHT.name,
+        createdAtMillis = nov2026,
+        decidedAtMillis = nov2026,
+      ),
+      CoolOffItem(
+        id = 3L,
+        title = "Espresso Grinder",
+        priceCents = 18_000L,
+        category = com.example.data.ImpulseCategory.HOME.name,
+        mood = com.example.data.ImpulseMood.ANGEBOT.name,
+        status = ItemStatus.SKIPPED.name,
+        createdAtMillis = dec2026 - 86_400_000L,
+        decidedAtMillis = dec2026 - 86_400_000L,
+      ),
+      CoolOffItem(
+        id = 4L,
+        title = "Mechanical Keyboard",
+        priceCents = 12_000L,
+        category = com.example.data.ImpulseCategory.TECH.name,
+        mood = com.example.data.ImpulseMood.NEUGIER.name,
+        status = ItemStatus.SKIPPED.name,
+        createdAtMillis = dec2026,
+        decidedAtMillis = dec2026,
+      ),
+      CoolOffItem(
+        id = 5L,
+        title = "Still Cooling Watch",
+        priceCents = 40_000L,
+        status = ItemStatus.COOLING.name,
+        createdAtMillis = dec2026,
+      ),
+    )
+    val settings = com.example.data.UserSettings(hourlyWageCents = 2_000L, currencySymbol = "€")
+
+    val monthWrap = com.example.domain.WrappedSummary.compute(
+      items = items,
+      settings = settings,
+      period = com.example.domain.WrappedPeriod.MONTH,
+      nowMillis = dec2026,
+      locale = Locale.GERMANY,
+    )
+    assertEquals(2, monthWrap.skippedCount)
+    assertEquals(0, monthWrap.boughtCount)
+    assertEquals(30_000L, monthWrap.savedCents)
+    assertEquals(900L, monthWrap.savedMinutes)
+    assertEquals(100, monthWrap.resistanceRatePercent)
+    assertEquals(2, monthWrap.bestStreak)
+    assertEquals("Espresso Grinder", monthWrap.biggestSkipTitle)
+    assertEquals(18_000L, monthWrap.biggestSkipCents)
+
+    val yearWrap = com.example.domain.WrappedSummary.compute(
+      items = items,
+      settings = settings,
+      period = com.example.domain.WrappedPeriod.YEAR,
+      nowMillis = dec2026,
+      locale = Locale.US,
+    )
+    assertEquals(2, yearWrap.skippedCount)
+    assertEquals(1, yearWrap.boughtCount)
+    assertEquals(67, yearWrap.resistanceRatePercent)
+    assertEquals(2, yearWrap.bestStreak)
+    assertEquals("2026", yearWrap.periodLabel)
+
+    val allWrap = com.example.domain.WrappedSummary.compute(
+      items = items,
+      settings = settings,
+      period = com.example.domain.WrappedPeriod.ALL_TIME,
+      nowMillis = dec2026,
+      locale = Locale.US,
+    )
+    assertEquals(3, allWrap.skippedCount)
+    assertEquals(1, allWrap.boughtCount)
+    assertEquals(55_000L, allWrap.savedCents)
+    assertEquals(75, allWrap.resistanceRatePercent)
+    assertEquals("Old Headphones", allWrap.biggestSkipTitle)
+    assertEquals(com.example.data.ImpulseMood.ANGEBOT, allWrap.topTriggerMood)
+  }
+
+  @Test
+  fun productHumor_categorizesAccessoriesBooksAndAvoidsAdditionalFalsePositives() {
+    val phoneCase = com.example.domain.ProductHumor.analyzeProduct("iPhone 15 Hülle", "", Locale.GERMANY)
+    assertEquals("gadget_accessory", phoneCase.tag)
+    assertEquals(com.example.data.ImpulseCategory.TECH, phoneCase.category)
+
+    val airpodsCase = com.example.domain.ProductHumor.analyzeProduct("AirPods Case Leder", "", Locale.US)
+    assertEquals("gadget_accessory", airpodsCase.tag)
+    assertEquals(com.example.data.ImpulseCategory.TECH, airpodsCase.category)
+
+    val screenProtector = com.example.domain.ProductHumor.analyzeProduct("Galaxy S24 Schutzfolie", "", Locale.GERMANY)
+    assertEquals("gadget_accessory", screenProtector.tag)
+    assertEquals(com.example.data.ImpulseCategory.TECH, screenProtector.category)
+
+    val paperback = com.example.domain.ProductHumor.analyzeProduct("Taschenbuch Roman", "", Locale.GERMANY)
+    assertEquals("book", paperback.tag)
+    assertEquals(com.example.data.ImpulseCategory.HOBBY, paperback.category)
+
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Schallplatte Vinyl", "", Locale.GERMANY).tag != "clothing")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Lichtschalter", "", Locale.GERMANY).tag != "clothing")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Komposter Garten", "", Locale.GERMANY).tag != "decor")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Romantik Kerze", "", Locale.GERMANY).tag != "book")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Laser Entfernungsmesser", "", Locale.GERMANY).tag != "kitchen")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Schuhregal Holz", "", Locale.GERMANY).tag != "shoes")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Nike Hoodie", "", Locale.US).tag != "shoes")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Adidas Rucksack", "", Locale.GERMANY).tag != "shoes")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Fahrradmantel 28 Zoll", "", Locale.GERMANY).tag != "clothing")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("Eiscreme Maschine", "", Locale.GERMANY).tag != "beauty")
+    assertTrue(com.example.domain.ProductHumor.analyzeProduct("LED Controller", "", Locale.US).tag != "gaming")
+
+    val watchDe = com.example.domain.ProductHumor.analyzeProduct("Apple Watch Series 10", "", Locale.GERMANY)
+    assertFalse(watchDe.roast.contains("€"))
+    val gadgetDe = com.example.domain.ProductHumor.analyzeProduct("USB-C Dockingstation", "", Locale.GERMANY)
+    assertFalse(gadgetDe.roast.contains("€"))
+  }
+
+  @Test
+  fun cartImportParser_keepsTaxNoteRowsProductNamesFixesCentsAndResetsPendingQty() {
+    val csvWithTaxCol = """
+      Artikel;Preis;Hinweis
+      "Steuer-Software 2026";39,99 €;inkl. MwSt.
+      "Rabatt-Bundle USB Kabel";14,99 €;19% VAT
+      Gesamtsumme;54,98 €;
+    """.trimIndent()
+    val csvResult = com.example.domain.CartImportParser.parse(csvWithTaxCol, Locale.GERMANY)
+    assertEquals(com.example.domain.CartImportFormat.CSV, csvResult.format)
+    assertEquals(2, csvResult.items.size)
+    assertEquals("Steuer-Software 2026", csvResult.items[0].title)
+    assertEquals("Rabatt-Bundle USB Kabel", csvResult.items[1].title)
+
+    val jsonCents = """
+      {
+        "items": [
+          {"title": "Valid Item", "price_cents": "1999.00", "quantity": 1},
+          {"title": "Negative Refund", "price_cents": -500, "quantity": 1}
+        ]
+      }
+    """.trimIndent()
+    val jsonResult = com.example.domain.CartImportParser.parse(jsonCents, Locale.US)
+    assertEquals(com.example.domain.CartImportFormat.JSON, jsonResult.format)
+    assertEquals(2, jsonResult.items.size)
+    assertEquals(1999L, jsonResult.items[0].totalPriceCents)
+    assertTrue(jsonResult.items[0].selected)
+    assertEquals(0L, jsonResult.items[1].totalPriceCents)
+    assertFalse(jsonResult.items[1].selected)
+
+    val abandonedQty = """
+      3x
+      1x Maus 19,90 €
+    """.trimIndent()
+    val qtyResult = com.example.domain.CartImportParser.parse(abandonedQty, Locale.GERMANY)
+    assertEquals(1, qtyResult.items.size)
+    assertEquals(1, qtyResult.items[0].quantity)
+    assertEquals(1990L, qtyResult.items[0].totalPriceCents)
+  }
+
+  @Test
+  fun uiStateTopTriggerMood_matchesWrappedSummaryOnDecidedItemsAndFallsBackWhenEmpty() {
+    val decidedAndCooling = listOf(
+      CoolOffItem(id = 1L, title = "A", priceCents = 1000L, mood = com.example.data.ImpulseMood.STRESS.name, status = ItemStatus.SKIPPED.name),
+      CoolOffItem(id = 2L, title = "B", priceCents = 1000L, mood = com.example.data.ImpulseMood.ANGEBOT.name, status = ItemStatus.COOLING.name),
+      CoolOffItem(id = 3L, title = "C", priceCents = 1000L, mood = com.example.data.ImpulseMood.ANGEBOT.name, status = ItemStatus.COOLING.name),
+    )
+    val state = com.example.ui.CoolOffUiState(items = decidedAndCooling)
+    val wrapped = com.example.domain.WrappedSummary.compute(
+      items = decidedAndCooling,
+      settings = state.settings,
+      period = com.example.domain.WrappedPeriod.ALL_TIME,
+    )
+    assertEquals(wrapped.topTriggerMood, state.topTriggerMood)
+    assertEquals(com.example.data.ImpulseMood.STRESS, state.topTriggerMood)
+
+    val coolingOnly = listOf(
+      CoolOffItem(id = 1L, title = "X", priceCents = 1000L, mood = com.example.data.ImpulseMood.BELOHNUNG.name, status = ItemStatus.COOLING.name),
+    )
+    val coolingOnlyState = com.example.ui.CoolOffUiState(items = coolingOnly)
+    assertEquals(com.example.data.ImpulseMood.BELOHNUNG, coolingOnlyState.topTriggerMood)
+  }
 }

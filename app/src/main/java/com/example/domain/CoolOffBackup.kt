@@ -41,6 +41,8 @@ object CoolOffBackup {
           put("isSupporter", settings.isSupporter)
           put("themeStyle", settings.themeStyle.name)
           put("budgetMode", settings.budgetMode)
+          put("autoCooldownByPrice", settings.autoCooldownByPrice)
+          put("appLockEnabled", settings.appLockEnabled)
         },
       )
       put(
@@ -106,6 +108,8 @@ object CoolOffBackup {
         isSupporter = parsedIsSupporter,
         themeStyle = safeTheme,
         budgetMode = budgetMode,
+        autoCooldownByPrice = s.optBoolean("autoCooldownByPrice", false),
+        appLockEnabled = s.optBoolean("appLockEnabled", false),
       )
     }
 
@@ -120,6 +124,28 @@ object CoolOffBackup {
         val cooldown = obj.optInt("cooldownHours", 72).coerceIn(1, 720)
         val rawUnlock = obj.optLong("unlockAtMillis", created + cooldown * 3_600_000L)
         val safeUnlock = if (rawUnlock > created) rawUnlock else created + cooldown * 3_600_000L
+        val parsedStatus = ItemStatus.fromRaw(obj.optString("status", ""))
+        val isCooling = parsedStatus == ItemStatus.COOLING
+        val decidedAt = if (!isCooling && obj.has("decidedAtMillis") && !obj.isNull("decidedAtMillis")) {
+          obj.optLong("decidedAtMillis")
+        } else {
+          null
+        }
+        val parsedReflection = if (isCooling) {
+          ReflectionAnswer.NONE
+        } else {
+          ReflectionAnswer.fromRaw(obj.optString("reflectionAnswer", ""))
+        }
+        val reflectedAt = if (
+          !isCooling &&
+          parsedReflection != ReflectionAnswer.NONE &&
+          obj.has("reflectedAtMillis") &&
+          !obj.isNull("reflectedAtMillis")
+        ) {
+          obj.optLong("reflectedAtMillis")
+        } else {
+          null
+        }
         add(
           CoolOffItem(
             id = 0L, // Generate fresh local ID to avoid colliding with existing items on import
@@ -132,18 +158,10 @@ object CoolOffBackup {
             cooldownHours = cooldown,
             createdAtMillis = created,
             unlockAtMillis = safeUnlock,
-            status = ItemStatus.fromRaw(obj.optString("status", "")).name,
-            decidedAtMillis = if (obj.has("decidedAtMillis") && !obj.isNull("decidedAtMillis")) {
-              obj.optLong("decidedAtMillis")
-            } else {
-              null
-            },
-            reflectionAnswer = ReflectionAnswer.fromRaw(obj.optString("reflectionAnswer", "")).name,
-            reflectedAtMillis = if (obj.has("reflectedAtMillis") && !obj.isNull("reflectedAtMillis")) {
-              obj.optLong("reflectedAtMillis")
-            } else {
-              null
-            },
+            status = parsedStatus.name,
+            decidedAtMillis = decidedAt,
+            reflectionAnswer = parsedReflection.name,
+            reflectedAtMillis = reflectedAt,
             isSubscription = obj.optBoolean("isSubscription", false),
           ),
         )

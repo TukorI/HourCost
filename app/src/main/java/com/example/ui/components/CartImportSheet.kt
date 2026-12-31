@@ -21,18 +21,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -67,9 +73,11 @@ import com.example.domain.CartImportItem
 import com.example.domain.CartImportParser
 import com.example.domain.CoolOffCalculators
 import com.example.ui.theme.MonoMediumStyle
+import java.util.Locale
 
 private val cartCooldownOptions = listOf(24, 48, 72, 168, 336, 720)
 private const val MAX_FILE_BYTES = 512 * 1024
+private const val MAX_CART_PRICE_CENTS = 100_000_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,10 +102,30 @@ fun CartImportSheet(
   var cooldownHours by rememberSaveable(settings.defaultCooldownHours) {
     mutableIntStateOf(settings.defaultCooldownHours)
   }
+  var userPickedCooldown by rememberSaveable { mutableStateOf(false) }
+  var expandedItemId by remember { mutableStateOf<Int?>(null) }
+  var editingPriceText by remember { mutableStateOf("") }
   var appliedNonce by rememberSaveable { mutableIntStateOf(importNonce) }
+
+  fun formatUnitPriceForInput(unitPriceCents: Long): String {
+    if (unitPriceCents <= 0L) return ""
+    return String.format(Locale.getDefault(), "%.2f", unitPriceCents / 100.0)
+  }
+
+  fun openInlineEditor(item: CartImportItem) {
+    if (expandedItemId == item.id) {
+      expandedItemId = null
+    } else {
+      expandedItemId = item.id
+      editingPriceText = formatUnitPriceForInput(item.unitPriceCents)
+    }
+  }
 
   fun applyRawText(text: String) {
     rawInput = text
+    expandedItemId = null
+    editingPriceText = ""
+    userPickedCooldown = false
     if (text.isBlank()) {
       parsedItems = emptyList()
       parsedFormat = null
@@ -137,6 +165,16 @@ fun CartImportSheet(
   }
   val selectedTotalCents = remember(selectedItems) {
     selectedItems.sumOf { it.totalPriceCents }
+  }
+  val isAutoCooldownActive = settings.autoCooldownByPrice && !userPickedCooldown && selectedTotalCents > 0L
+  LaunchedEffect(selectedTotalCents, settings.autoCooldownByPrice, settings.defaultCooldownHours, userPickedCooldown) {
+    if (settings.autoCooldownByPrice && !userPickedCooldown) {
+      cooldownHours = if (selectedTotalCents > 0L) {
+        CoolOffCalculators.recommendedCooldownHoursForPrice(selectedTotalCents)
+      } else {
+        settings.defaultCooldownHours
+      }
+    }
   }
   val allPricedSelected = remember(parsedItems) {
     val priced = parsedItems.filter { it.totalPriceCents > 0L }
@@ -385,6 +423,7 @@ fun CartImportSheet(
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             parsedItems.forEach { item ->
               val hasPrice = item.totalPriceCents > 0L
+              val isExpanded = expandedItemId == item.id
               Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = if (item.selected && hasPrice) {
@@ -394,106 +433,256 @@ fun CartImportSheet(
                 },
                 border = BorderStroke(
                   width = 1.dp,
-                  color = if (item.selected && hasPrice) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                  } else {
-                    MaterialTheme.colorScheme.outlineVariant
+                  color = when {
+                    isExpanded -> MaterialTheme.colorScheme.primary
+                    item.selected && hasPrice -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                    else -> MaterialTheme.colorScheme.outlineVariant
                   },
                 ),
                 modifier = Modifier
                   .fillMaxWidth()
                   .clip(RoundedCornerShape(12.dp))
-                  .clickable(enabled = hasPrice) {
-                    parsedItems = parsedItems.map {
-                      if (it.id == item.id) it.copy(selected = !it.selected) else it
+                  .clickable {
+                    if (!hasPrice) {
+                      openInlineEditor(item)
+                    } else {
+                      parsedItems = parsedItems.map {
+                        if (it.id == item.id) it.copy(selected = !it.selected) else it
+                      }
                     }
                   },
               ) {
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Checkbox(
-                    checked = item.selected && hasPrice,
-                    enabled = hasPrice,
-                    onCheckedChange = { checked ->
-                      parsedItems = parsedItems.map {
-                        if (it.id == item.id) it.copy(selected = checked) else it
-                      }
-                    },
-                  )
-                  Spacer(modifier = Modifier.width(4.dp))
-                  Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                      if (item.quantity > 1) {
-                        Surface(
-                          shape = RoundedCornerShape(6.dp),
-                          color = MaterialTheme.colorScheme.primaryContainer,
-                        ) {
-                          Text(
-                            text = stringResource(R.string.cart_qty_badge, item.quantity),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                          )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                  Row(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Checkbox(
+                      checked = item.selected && hasPrice,
+                      enabled = hasPrice,
+                      onCheckedChange = { checked ->
+                        parsedItems = parsedItems.map {
+                          if (it.id == item.id) it.copy(selected = checked) else it
                         }
+                      },
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                      ) {
+                        if (item.quantity > 1) {
+                          Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                          ) {
+                            Text(
+                              text = stringResource(R.string.cart_qty_badge, item.quantity),
+                              style = MaterialTheme.typography.labelSmall,
+                              color = MaterialTheme.colorScheme.onPrimaryContainer,
+                              modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            )
+                          }
+                        }
+                        Text(
+                          text = item.title,
+                          style = MaterialTheme.typography.titleSmall,
+                          color = MaterialTheme.colorScheme.onSurface,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis,
+                          modifier = Modifier.weight(1f),
+                        )
                       }
-                      Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                      )
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                      ) {
+                        Icon(
+                          imageVector = categoryIcon(item.category),
+                          contentDescription = null,
+                          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                          modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                          text = if (hasPrice) {
+                            item.category.label
+                          } else {
+                            stringResource(R.string.cart_missing_price_tap_hint)
+                          },
+                          style = MaterialTheme.typography.labelSmall,
+                          color = if (hasPrice) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                          } else {
+                            MaterialTheme.colorScheme.secondary
+                          },
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis,
+                        )
+                      }
                     }
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                      text = if (hasPrice) {
+                        CoolOffCalculators.formatMoney(item.totalPriceCents, settings.currencySymbol)
+                      } else {
+                        stringResource(R.string.cart_missing_price)
+                      },
+                      style = MonoMediumStyle,
+                      color = if (hasPrice) {
+                        MaterialTheme.colorScheme.onSurface
+                      } else {
+                        MaterialTheme.colorScheme.error
+                      },
+                    )
+                    IconButton(
+                      onClick = { openInlineEditor(item) },
+                      modifier = Modifier.testTag("cart_edit_item_${item.id}"),
                     ) {
                       Icon(
-                        imageVector = categoryIcon(item.category),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(13.dp),
-                      )
-                      Text(
-                        text = item.category.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.cd_edit_cart_item),
+                        tint = if (isExpanded) {
+                          MaterialTheme.colorScheme.primary
+                        } else {
+                          MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp),
                       )
                     }
                   }
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Text(
-                    text = if (hasPrice) {
-                      CoolOffCalculators.formatMoney(item.totalPriceCents, settings.currencySymbol)
-                    } else {
-                      stringResource(R.string.cart_missing_price)
-                    },
-                    style = MonoMediumStyle,
-                    color = if (hasPrice) {
-                      MaterialTheme.colorScheme.onSurface
-                    } else {
-                      MaterialTheme.colorScheme.error
-                    },
-                  )
+
+                  AnimatedVisibility(visible = isExpanded) {
+                    Column(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    ) {
+                      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                      Spacer(modifier = Modifier.height(10.dp))
+                      Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                      ) {
+                        OutlinedTextField(
+                          value = editingPriceText,
+                          onValueChange = { input ->
+                            editingPriceText = input
+                            val parsedUnit = CoolOffCalculators.parsePriceToCents(input)
+                              ?.coerceIn(0L, MAX_CART_PRICE_CENTS) ?: 0L
+                            val newTotal = (parsedUnit * item.quantity.toLong())
+                              .coerceAtMost(MAX_CART_PRICE_CENTS)
+                            parsedItems = parsedItems.map { current ->
+                              if (current.id == item.id) {
+                                val wasUnpriced = current.totalPriceCents <= 0L
+                                current.copy(
+                                  unitPriceCents = parsedUnit,
+                                  totalPriceCents = newTotal,
+                                  selected = if (newTotal <= 0L) false else if (wasUnpriced) true else current.selected,
+                                )
+                              } else {
+                                current
+                              }
+                            }
+                          },
+                          label = {
+                            Text(stringResource(R.string.cart_edit_unit_price_label, settings.currencySymbol))
+                          },
+                          singleLine = true,
+                          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                          modifier = Modifier
+                            .weight(1f)
+                            .testTag("cart_edit_price_${item.id}"),
+                        )
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                          IconButton(
+                            onClick = {
+                              val nextQty = (item.quantity - 1).coerceAtLeast(1)
+                              parsedItems = parsedItems.map { current ->
+                                if (current.id == item.id) {
+                                  val newTotal = (current.unitPriceCents * nextQty.toLong())
+                                    .coerceAtMost(MAX_CART_PRICE_CENTS)
+                                  current.copy(quantity = nextQty, totalPriceCents = newTotal)
+                                } else {
+                                  current
+                                }
+                              }
+                            },
+                            enabled = item.quantity > 1,
+                            modifier = Modifier.testTag("cart_qty_minus_${item.id}"),
+                          ) {
+                            Icon(
+                              imageVector = Icons.Rounded.Remove,
+                              contentDescription = stringResource(R.string.cd_decrease_quantity),
+                              modifier = Modifier.size(18.dp),
+                            )
+                          }
+                          Text(
+                            text = "${item.quantity}×",
+                            style = MonoMediumStyle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                          )
+                          IconButton(
+                            onClick = {
+                              val nextQty = (item.quantity + 1).coerceAtMost(99)
+                              parsedItems = parsedItems.map { current ->
+                                if (current.id == item.id) {
+                                  val newTotal = (current.unitPriceCents * nextQty.toLong())
+                                    .coerceAtMost(MAX_CART_PRICE_CENTS)
+                                  current.copy(quantity = nextQty, totalPriceCents = newTotal)
+                                } else {
+                                  current
+                                }
+                              }
+                            },
+                            enabled = item.quantity < 99,
+                            modifier = Modifier.testTag("cart_qty_plus_${item.id}"),
+                          ) {
+                            Icon(
+                              imageVector = Icons.Rounded.Add,
+                              contentDescription = stringResource(R.string.cd_increase_quantity),
+                              modifier = Modifier.size(18.dp),
+                            )
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
           }
 
           Spacer(modifier = Modifier.height(14.dp))
-          Text(
-            text = stringResource(R.string.add_cooldown_heading),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.add_cooldown_heading),
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (isAutoCooldownActive) {
+              Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+              ) {
+                Text(
+                  text = stringResource(R.string.add_auto_cooldown_badge),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onTertiaryContainer,
+                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+              }
+            }
+          }
           Spacer(modifier = Modifier.height(6.dp))
           Row(
             modifier = Modifier
@@ -504,7 +693,10 @@ fun CartImportSheet(
             cartCooldownOptions.forEach { hours ->
               FilterChip(
                 selected = cooldownHours == hours,
-                onClick = { cooldownHours = hours },
+                onClick = {
+                  cooldownHours = hours
+                  userPickedCooldown = true
+                },
                 label = { Text(CoolOffCalculators.formatCooldownLabel(hours)) },
                 modifier = Modifier.heightIn(min = 48.dp),
               )
@@ -543,7 +735,7 @@ fun CartImportSheet(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
           text = if (selectedItems.size == 1) {
-            stringResource(R.string.cart_confirm_single_cta, totalLabel)
+            stringResource(R.string.cart_confirm_single_cta, "$totalLabel · $durationLabel")
           } else {
             stringResource(R.string.cart_confirm_cta, selectedItems.size, "$totalLabel · $durationLabel")
           },

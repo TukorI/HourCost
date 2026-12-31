@@ -29,6 +29,8 @@ class CoolOffBackupRobolectricTest {
       discreetMode = true,
       isSupporter = true,
       themeStyle = SupporterThemeStyle.SAGE,
+      autoCooldownByPrice = true,
+      appLockEnabled = true,
     )
     val items = listOf(
       CoolOffItem(
@@ -49,6 +51,8 @@ class CoolOffBackupRobolectricTest {
     assertEquals(true, decoded.settings?.discreetMode)
     assertEquals(true, decoded.settings?.isSupporter)
     assertEquals(SupporterThemeStyle.SAGE, decoded.settings?.themeStyle)
+    assertEquals(true, decoded.settings?.autoCooldownByPrice)
+    assertEquals(true, decoded.settings?.appLockEnabled)
     assertEquals(1, decoded.items.size)
     assertEquals(0L, decoded.items.first().id)
     assertEquals("Kaffeemühle", decoded.items.first().title)

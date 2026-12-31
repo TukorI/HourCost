@@ -23,6 +23,7 @@ import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
 import com.example.data.UserSettingsRepository
+import com.example.ui.LanguageManager
 import com.example.widget.CoolOffWidgetProvider
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -36,13 +37,14 @@ object CoolOffReminderScheduler {
 
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val locContext = LanguageManager.localizedContext(context)
       val manager = context.getSystemService(NotificationManager::class.java) ?: return
       val channel = NotificationChannel(
         CHANNEL_ID,
-        context.getString(R.string.notif_channel_name),
+        locContext.getString(R.string.notif_channel_name),
         NotificationManager.IMPORTANCE_DEFAULT,
       ).apply {
-        description = context.getString(R.string.notif_channel_desc)
+        description = locContext.getString(R.string.notif_channel_desc)
       }
       manager.createNotificationChannel(channel)
     }
@@ -101,9 +103,17 @@ object CoolOffReminderScheduler {
     notificationId: Int,
     title: String,
     text: String,
+    isPrivate: Boolean = false,
+    hideContent: Boolean = false,
   ) {
     if (!hasNotificationPermission(context)) return
     ensureChannel(context)
+    val locContext = LanguageManager.localizedContext(context)
+    val genericTitle = locContext.getString(R.string.app_name)
+    val genericBody = locContext.getString(R.string.notif_private_body)
+    val displayedTitle = if (hideContent) genericTitle else title
+    val displayedText = if (hideContent) genericBody else text
+
     val tapIntent = Intent(context, MainActivity::class.java).apply {
       flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
@@ -113,18 +123,30 @@ object CoolOffReminderScheduler {
       tapIntent,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-    val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_stat_cooloff)
-      .setContentTitle(title)
-      .setContentText(text)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+      .setContentTitle(displayedTitle)
+      .setContentText(displayedText)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(displayedText))
       .setContentIntent(pendingIntent)
       .setAutoCancel(true)
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-      .build()
+
+    if (isPrivate) {
+      val publicNotification = NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_stat_cooloff)
+        .setContentTitle(genericTitle)
+        .setContentText(genericBody)
+        .setAutoCancel(true)
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .build()
+      builder
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(publicNotification)
+    }
 
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
-    manager.notify(notificationId, notification)
+    manager.notify(notificationId, builder.build())
   }
 }
 
@@ -143,6 +165,10 @@ class CoolOffReminderWorker(
     val settings = UserSettingsRepository(applicationContext).settingsFlow.first()
     if (!settings.notificationsEnabled) return Result.success()
     val now = System.currentTimeMillis()
+    val locContext = LanguageManager.localizedContext(applicationContext)
+
+    val hideContent = settings.discreetMode
+    val isPrivate = settings.appLockEnabled || settings.discreetMode
 
     when (kind) {
       "unlock" -> {
@@ -151,8 +177,10 @@ class CoolOffReminderWorker(
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = itemId.toInt(),
-            title = applicationContext.getString(R.string.notif_unlock_title, item.title),
-            text = applicationContext.getString(R.string.notif_unlock_body),
+            title = locContext.getString(R.string.notif_unlock_title, item.title),
+            text = locContext.getString(R.string.notif_unlock_body),
+            isPrivate = isPrivate,
+            hideContent = hideContent,
           )
         }
       }
@@ -163,15 +191,17 @@ class CoolOffReminderWorker(
           item.isDueForReflection(now + 60_000L)
         ) {
           val prompt = if (item.itemStatus == ItemStatus.BOUGHT) {
-            applicationContext.getString(R.string.notif_reflect_bought, item.title)
+            locContext.getString(R.string.notif_reflect_bought, item.title)
           } else {
-            applicationContext.getString(R.string.notif_reflect_skipped, item.title)
+            locContext.getString(R.string.notif_reflect_skipped, item.title)
           }
           CoolOffReminderScheduler.showNotification(
             context = applicationContext,
             notificationId = (itemId + 100_000L).toInt(),
-            title = applicationContext.getString(R.string.notif_reflect_title),
+            title = locContext.getString(R.string.notif_reflect_title),
             text = prompt,
+            isPrivate = isPrivate,
+            hideContent = hideContent,
           )
         }
       }

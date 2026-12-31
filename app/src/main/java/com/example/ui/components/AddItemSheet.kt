@@ -97,6 +97,7 @@ fun AddItemSheet(
   var sourceUrl by rememberSaveable { mutableStateOf(initialDraft?.url ?: "") }
   var note by rememberSaveable { mutableStateOf("") }
   var category by rememberSaveable { mutableStateOf(initialDraft?.suggestedCategory ?: ImpulseCategory.TECH) }
+  var userPickedCategory by rememberSaveable { mutableStateOf(initialDraft?.suggestedCategory != null) }
   var mood by rememberSaveable { mutableStateOf(ImpulseMood.ANGEBOT) }
   var cooldownHours by rememberSaveable(settings.defaultCooldownHours) {
     mutableIntStateOf(settings.defaultCooldownHours)
@@ -107,6 +108,7 @@ fun AddItemSheet(
   var customDaysInput by rememberSaveable(settings.defaultCooldownHours) {
     mutableStateOf((settings.defaultCooldownHours / 24).coerceIn(1, 30).toString())
   }
+  var userPickedCooldown by rememberSaveable { mutableStateOf(false) }
   var appliedDraftNonce by rememberSaveable { mutableIntStateOf(draftNonce) }
   var showShortenedHint by rememberSaveable { mutableStateOf(initialDraft?.wasTitleShortened == true) }
   var showMissingPriceHint by rememberSaveable { mutableStateOf(initialDraft?.missingPriceFromShare == true) }
@@ -119,6 +121,8 @@ fun AddItemSheet(
       priceInput = draft.priceInput
       sourceUrl = draft.url
       draft.suggestedCategory?.let { category = it }
+      userPickedCategory = draft.suggestedCategory != null
+      userPickedCooldown = false
       note = ""
       showShortenedHint = draft.wasTitleShortened
       showMissingPriceHint = draft.missingPriceFromShare
@@ -140,12 +144,31 @@ fun AddItemSheet(
     }
   }
 
+  LaunchedEffect(productInsight?.tag, productInsight?.category) {
+    if (!userPickedCategory && productInsight != null && productInsight.tag != "generic") {
+      category = productInsight.category
+    }
+  }
+
   val parsedInputCents = remember(priceInput) { CoolOffCalculators.parsePriceToCents(priceInput) }
   val effectiveCents = remember(parsedInputCents, isSubscription) {
     val raw = parsedInputCents ?: return@remember null
     if (raw <= 0L) return@remember null
     val total = if (isSubscription) raw * 12L else raw
     total.takeIf { it in 1L..MAX_ITEM_CENTS }
+  }
+  val isAutoCooldownActive = settings.autoCooldownByPrice && !userPickedCooldown && effectiveCents != null
+  LaunchedEffect(effectiveCents, settings.autoCooldownByPrice, settings.defaultCooldownHours, userPickedCooldown) {
+    if (settings.autoCooldownByPrice && !userPickedCooldown) {
+      val cents = effectiveCents
+      if (cents != null) {
+        cooldownHours = CoolOffCalculators.recommendedCooldownHoursForPrice(cents)
+        useCustomDays = false
+      } else {
+        cooldownHours = settings.defaultCooldownHours
+        useCustomDays = settings.defaultCooldownHours !in cooldownOptions
+      }
+    }
   }
   val customDaysValid = remember(customDaysInput) {
     customDaysInput.trim().toIntOrNull()?.takeIf { it in 1..30 }
@@ -427,8 +450,9 @@ fun AddItemSheet(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
               }
+              val budgetBasisCents = if (isSubscription && monthlyCents > 0L) monthlyCents else cents
               val budgetImpact = if (settings.budgetMode) {
-                CoolOffCalculators.formatBudgetShareHint(cents, settings.freeMonthlyBudgetCents)
+                CoolOffCalculators.formatBudgetShareHint(budgetBasisCents, settings.freeMonthlyBudgetCents)
               } else {
                 null
               }
@@ -437,6 +461,21 @@ fun AddItemSheet(
                   text = stringResource(R.string.add_budget_impact_line, budgetImpact),
                   style = MonoLargeStyle,
                   color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+              } else if (settings.budgetMode) {
+                Text(
+                  text = CoolOffCalculators.formatWorkTime(cents, settings.hourlyWageCents),
+                  style = MonoLargeStyle,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                  text = stringResource(
+                    R.string.add_tight_budget_line,
+                    settings.currencySymbol,
+                    CoolOffCalculators.formatMoneyWholeIfClean(settings.hourlyWageCents, settings.currencySymbol),
+                  ),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
                 )
               } else {
                 Text(
@@ -471,11 +510,30 @@ fun AddItemSheet(
       }
 
       Spacer(modifier = Modifier.height(18.dp))
-      Text(
-        text = stringResource(R.string.add_cooldown_heading),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.add_cooldown_heading),
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (isAutoCooldownActive) {
+          Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+          ) {
+            Text(
+              text = stringResource(R.string.add_auto_cooldown_badge),
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onTertiaryContainer,
+              modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            )
+          }
+        }
+      }
       Spacer(modifier = Modifier.height(8.dp))
       Row(
         modifier = Modifier
@@ -489,6 +547,7 @@ fun AddItemSheet(
             onClick = {
               useCustomDays = false
               cooldownHours = hours
+              userPickedCooldown = true
             },
             label = { Text(CoolOffCalculators.formatCooldownLabel(hours)) },
             modifier = Modifier
@@ -498,7 +557,10 @@ fun AddItemSheet(
         }
         FilterChip(
           selected = useCustomDays,
-          onClick = { useCustomDays = true },
+          onClick = {
+            useCustomDays = true
+            userPickedCooldown = true
+          },
           label = { Text(stringResource(R.string.add_custom_days_chip)) },
           modifier = Modifier
             .heightIn(min = 48.dp)
@@ -569,7 +631,10 @@ fun AddItemSheet(
         ImpulseCategory.entries.forEach { cat ->
           FilterChip(
             selected = category == cat,
-            onClick = { category = cat },
+            onClick = {
+              category = cat
+              userPickedCategory = true
+            },
             leadingIcon = {
               Icon(
                 imageVector = categoryIcon(cat),

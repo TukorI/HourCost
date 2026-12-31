@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +63,7 @@ import com.example.ui.components.CartImportSheet
 import com.example.ui.components.ItemDetailSheet
 import com.example.ui.screens.ArchiveScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SettingsSection
 import com.example.ui.screens.VaultScreen
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -90,13 +92,21 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
   val browserFailedMsg = stringResource(R.string.toast_browser_failed)
 
   var currentTab by rememberSaveable { mutableStateOf(CoolOffTab.VAULT) }
+  var requestedSettingsSection by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+  var settingsSectionNonce by rememberSaveable { mutableIntStateOf(0) }
   var showAddSheet by rememberSaveable { mutableStateOf(false) }
   var showCartImportSheet by rememberSaveable { mutableStateOf(false) }
   var activeDraft by remember { mutableStateOf<SharedPurchaseDraft?>(null) }
   var activeCartRawText by remember { mutableStateOf<String?>(null) }
-  var draftNonce by rememberSaveable { mutableStateOf(0) }
-  var cartImportNonce by rememberSaveable { mutableStateOf(0) }
+  var draftNonce by rememberSaveable { mutableIntStateOf(0) }
+  var cartImportNonce by rememberSaveable { mutableIntStateOf(0) }
   var selectedItemId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+  fun openSettingsSection(section: SettingsSection) {
+    requestedSettingsSection = section
+    settingsSectionNonce += 1
+    currentTab = CoolOffTab.SETTINGS
+  }
 
   val selectedItem: CoolOffItem? = remember(selectedItemId, uiState.items) {
     selectedItemId?.let { id -> uiState.items.firstOrNull { it.id == id } }
@@ -108,6 +118,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       activeDraft = draft
       draftNonce += 1
       currentTab = CoolOffTab.VAULT
+      selectedItemId = null
       showCartImportSheet = false
       showAddSheet = true
       viewModel.consumePendingDraft()
@@ -120,6 +131,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
       activeCartRawText = rawCart
       cartImportNonce += 1
       currentTab = CoolOffTab.VAULT
+      selectedItemId = null
       showAddSheet = false
       showCartImportSheet = true
       viewModel.consumePendingCartImport()
@@ -130,6 +142,8 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
     if (pendingOpenAdd) {
       activeDraft = null
       currentTab = CoolOffTab.VAULT
+      selectedItemId = null
+      showCartImportSheet = false
       showAddSheet = true
       viewModel.consumePendingOpenAdd()
     }
@@ -205,7 +219,10 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 val tabLabel = stringResource(tab.labelRes)
                 NavigationBarItem(
                   selected = selected,
-                  onClick = { currentTab = tab },
+                  onClick = {
+                    if (tab == CoolOffTab.SETTINGS) requestedSettingsSection = null
+                    currentTab = tab
+                  },
                   icon = {
                     Icon(
                       imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -254,7 +271,10 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
               val tabLabel = stringResource(tab.labelRes)
               NavigationRailItem(
                 selected = selected,
-                onClick = { currentTab = tab },
+                onClick = {
+                  if (tab == CoolOffTab.SETTINGS) requestedSettingsSection = null
+                  currentTab = tab
+                },
                 icon = {
                   Icon(
                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -289,7 +309,7 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                   viewModel.saveReflection(item, answer)
                 },
                 onToggleDiscreet = { viewModel.toggleDiscreetMode() },
-                onOpenSettings = { currentTab = CoolOffTab.SETTINGS },
+                onOpenSettings = { openSettingsSection(SettingsSection.INCOME) },
                 onDismissSetupBanner = { viewModel.dismissSetupBanner() },
               )
               CoolOffTab.ARCHIVE -> ArchiveScreen(
@@ -297,7 +317,13 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 onSelectFilter = { viewModel.setArchiveFilter(it) },
                 onSearchQueryChange = { viewModel.setArchiveSearchQuery(it) },
                 onItemClick = { selectedItemId = it.id },
-                onOpenSettings = { currentTab = CoolOffTab.SETTINGS },
+                onOpenSettings = { openSettingsSection(SettingsSection.SUPPORTER) },
+                onShowToast = { msg ->
+                  scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
+                  }
+                },
               )
               CoolOffTab.SETTINGS -> SettingsScreen(
                 uiState = uiState,
@@ -313,6 +339,8 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                 onSaveGoal = { name, target -> viewModel.updateSavingsGoal(name, target) },
                 onSetDiscreetMode = { viewModel.setDiscreetMode(it) },
                 onSetNotificationsEnabled = { viewModel.setNotificationsEnabled(it) },
+                onSetAutoCooldownByPrice = { viewModel.setAutoCooldownByPrice(it) },
+                onSetAppLockEnabled = { viewModel.setAppLockEnabled(it) },
                 onUnlockSupporter = { viewModel.unlockSupporter() },
                 onSelectThemeStyle = { viewModel.selectThemeStyle(it) },
                 buildExportCsv = { viewModel.buildExportCsv() },
@@ -328,6 +356,8 @@ fun CoolOffApp(viewModel: CoolOffViewModel) {
                     snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
                   }
                 },
+                requestedSection = requestedSettingsSection,
+                sectionRequestNonce = settingsSectionNonce,
               )
             }
           }

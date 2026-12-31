@@ -27,10 +27,12 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +43,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,10 +60,12 @@ import com.example.R
 import com.example.data.CoolOffItem
 import com.example.data.ItemStatus
 import com.example.data.ReflectionAnswer
+import com.example.data.UserSettings
 import com.example.domain.CoolOffCalculators
 import com.example.ui.ArchiveFilter
 import com.example.ui.CategorySummary
 import com.example.ui.CoolOffUiState
+import com.example.ui.components.WrappedShareSheet
 import com.example.ui.theme.MonoBadgeStyle
 import com.example.ui.theme.MonoMediumStyle
 import kotlin.math.roundToInt
@@ -69,8 +77,11 @@ fun ArchiveScreen(
   onSearchQueryChange: (String) -> Unit,
   onItemClick: (CoolOffItem) -> Unit,
   onOpenSettings: () -> Unit,
+  onShowToast: (String) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
+  var showWrappedSheet by rememberSaveable { mutableStateOf(false) }
+
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,7 +209,58 @@ fun ArchiveScreen(
       )
     }
 
-    if (uiState.skippedItems.isNotEmpty() || uiState.boughtItems.isNotEmpty()) {
+    val hasAnyDecided = uiState.skippedItems.isNotEmpty() || uiState.boughtItems.isNotEmpty()
+
+    if (hasAnyDecided) {
+      item(key = "wrapped_share_entry") {
+        Card(
+          modifier = Modifier
+            .widthIn(max = 640.dp)
+            .fillMaxWidth(),
+          shape = RoundedCornerShape(18.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = stringResource(R.string.archive_wrapped_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = stringResource(R.string.archive_wrapped_sub),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            FilledTonalButton(
+              onClick = { showWrappedSheet = true },
+              shape = RoundedCornerShape(12.dp),
+              modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("archive_open_wrapped_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.Share,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(stringResource(R.string.archive_wrapped_cta))
+            }
+          }
+        }
+      }
+
       item(key = "archive_search") {
         OutlinedTextField(
           value = uiState.archiveSearchQuery,
@@ -230,24 +292,24 @@ fun ArchiveScreen(
             .testTag("archive_search_input"),
         )
       }
-    }
 
-    item(key = "archive_filters") {
-      Row(
-        modifier = Modifier
-          .widthIn(max = 640.dp)
-          .fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        ArchiveFilter.entries.forEach { filter ->
-          FilterChip(
-            selected = uiState.archiveFilter == filter,
-            onClick = { onSelectFilter(filter) },
-            label = { Text(filter.label) },
-            modifier = Modifier
-              .heightIn(min = 48.dp)
-              .testTag("archive_filter_${filter.name.lowercase()}"),
-          )
+      item(key = "archive_filters") {
+        Row(
+          modifier = Modifier
+            .widthIn(max = 640.dp)
+            .fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          ArchiveFilter.entries.forEach { filter ->
+            FilterChip(
+              selected = uiState.archiveFilter == filter,
+              onClick = { onSelectFilter(filter) },
+              label = { Text(filter.label) },
+              modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("archive_filter_${filter.name.lowercase()}"),
+            )
+          }
         }
       }
     }
@@ -275,20 +337,26 @@ fun ArchiveScreen(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-              text = if (uiState.archiveSearchQuery.isNotBlank()) {
-                stringResource(R.string.archive_empty_search_title, uiState.archiveSearchQuery)
-              } else {
-                stringResource(R.string.archive_empty_title)
+              text = when {
+                uiState.archiveSearchQuery.isNotBlank() ->
+                  stringResource(R.string.archive_empty_search_title, uiState.archiveSearchQuery)
+                hasAnyDecided ->
+                  stringResource(R.string.archive_empty_filter_title, uiState.archiveFilter.label)
+                else ->
+                  stringResource(R.string.archive_empty_title)
               },
               style = MaterialTheme.typography.titleMedium,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-              text = if (uiState.archiveSearchQuery.isNotBlank()) {
-                stringResource(R.string.archive_empty_search_body)
-              } else {
-                stringResource(R.string.archive_empty_body)
+              text = when {
+                uiState.archiveSearchQuery.isNotBlank() ->
+                  stringResource(R.string.archive_empty_search_body)
+                hasAnyDecided ->
+                  stringResource(R.string.archive_empty_filter_body)
+                else ->
+                  stringResource(R.string.archive_empty_body)
               },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -300,14 +368,22 @@ fun ArchiveScreen(
       items(items = uiState.filteredArchive, key = { "arch_${it.id}" }) { item ->
         ArchiveItemRow(
           item = item,
-          hourlyWageCents = uiState.settings.hourlyWageCents,
-          currencySymbol = uiState.settings.currencySymbol,
-          discreet = uiState.settings.discreetMode,
+          settings = uiState.settings,
           onClick = { onItemClick(item) },
           modifier = Modifier.widthIn(max = 640.dp),
         )
       }
     }
+  }
+
+  if (showWrappedSheet) {
+    WrappedShareSheet(
+      items = uiState.items,
+      settings = uiState.settings,
+      nowMillis = uiState.nowMillis,
+      onDismiss = { showWrappedSheet = false },
+      onShareError = onShowToast,
+    )
   }
 }
 
@@ -489,12 +565,13 @@ private fun SummaryStatTile(
 @Composable
 private fun ArchiveItemRow(
   item: CoolOffItem,
-  hourlyWageCents: Long,
-  currencySymbol: String,
-  discreet: Boolean,
+  settings: UserSettings,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val hourlyWageCents = settings.hourlyWageCents
+  val currencySymbol = settings.currencySymbol
+  val discreet = settings.discreetMode
   val skipped = item.itemStatus == ItemStatus.SKIPPED
   val badgeBg = if (skipped) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant
   val badgeFg = if (skipped) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
@@ -505,6 +582,14 @@ private fun ArchiveItemRow(
     skipped && item.itemReflection == ReflectionAnswer.YES -> stringResource(R.string.archive_tag_missed)
     !skipped && item.itemReflection == ReflectionAnswer.YES -> stringResource(R.string.archive_tag_worth_it)
     else -> stringResource(R.string.archive_tag_regret)
+  }
+
+  val effortLabel = if (settings.budgetMode && settings.freeMonthlyBudgetCents > 0L) {
+    val basisCents = if (item.isSubscription) item.monthlyPriceCents else item.priceCents
+    CoolOffCalculators.formatBudgetShareCompact(basisCents, settings.freeMonthlyBudgetCents, discreet)
+      ?: CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, hourlyWageCents, discreet)
+  } else {
+    CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, hourlyWageCents, discreet)
   }
 
   Card(
@@ -565,7 +650,7 @@ private fun ArchiveItemRow(
           text = buildString {
             append(CoolOffCalculators.formatDateShort(item.decidedAtMillis ?: item.createdAtMillis))
             append(" · ")
-            append(CoolOffCalculators.formatWorkTimeDiscreet(item.priceCents, hourlyWageCents, discreet))
+            append(effortLabel)
             if (reflectionTag != null) {
               append(" · ")
               append(reflectionTag)

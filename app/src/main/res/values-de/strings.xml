@@ -53,11 +53,13 @@
     <!-- Cards -->
     <string name="ready_badge">AUFGETAUT · URTEIL FÄLLEN</string>
     <string name="ready_work_mood">%1$s Lebenszeit · %2$s</string>
+    <string name="ready_budget_mood">%1$s · %2$s</string>
     <string name="ready_prompt">Der erste Hype ist vorbei. Immer noch „absolut unverzichtbar“?</string>
     <string name="action_skip">Verzichten</string>
     <string name="action_buy">Kaufen</string>
     <string name="cooling_work_badge">= %1$s deines Lebens</string>
     <string name="cooling_work_badge_sub">= %1$s / Jahr</string>
+    <string name="cooling_budget_badge_sub">%1$s / Mt.</string>
 
     <!-- Empty Vault Hero -->
     <string name="empty_eyebrow">REALITÄTS-CHECK</string>
@@ -92,6 +94,7 @@
     <string name="add_sub_toggle_sub">Rechnet auf Jahreskosten (×12) &amp; Lebenszeit pro Jahr hoch</string>
     <string name="add_sub_annual_preview">%1$s / Jahr (= %2$s/Mt. × 12)</string>
     <string name="add_work_days_line">%1$s bei %2$s/Std.</string>
+    <string name="add_tight_budget_line">Knappes Budget (0 %1$s Puffer) · Warnskala %2$s/Std.</string>
     <string name="add_cooldown_heading">Wie lange soll das Dopamin abkühlen?</string>
     <string name="add_custom_days_chip">Eigene</string>
     <string name="add_custom_days_label">Eigene Tage (1–30)</string>
@@ -157,6 +160,7 @@
     <string name="detail_rechill_cta">Nochmal 24 Std. ins Eisfach</string>
     <string name="early_buy_title">Halt, Stopp! Noch nicht aufgetaut!</string>
     <string name="early_buy_body">„%1$s“ schmort noch %2$s im Eisfach und kostet dich %3$s Lebenszeit. Willst du wirklich jetzt schon einknicken?</string>
+    <string name="early_buy_body_budget">„%1$s“ schmort noch %2$s im Eisfach und frisst %3$s. Willst du wirklich jetzt schon einknicken?</string>
     <string name="early_buy_confirm">Ja, ich knicke ein</string>
     <string name="early_buy_dismiss">Zurück ins Eisfach</string>
 
@@ -174,6 +178,8 @@
     <string name="archive_empty_search_body">Entweder hast du das nie gewollt – oder du hast es erfolgreich verdrängt.</string>
     <string name="archive_empty_title">Noch keine Urteile gefällt.</string>
     <string name="archive_empty_body">Sobald dein erster Wunsch aufgetaut ist, startet hier deine Ruhmeshalle.</string>
+    <string name="archive_empty_filter_title">Noch keine Einträge unter „%1$s“.</string>
+    <string name="archive_empty_filter_body">Wechsle oben den Filter, um deine übrigen Urteile zu sehen.</string>
     <string name="archive_cat_title">Wo dein Geld fast gelandet wäre</string>
     <string name="archive_cat_locked">Entlarve deine teuerste Schwachstelle nach Kategorie.</string>
     <string name="archive_cat_unlock">Freischalten</string>
@@ -321,4 +327,69 @@
     <string name="notif_reflect_title">7-Tage-Realitätscheck</string>
     <string name="notif_reflect_bought">Hand aufs Herz nach 7 Tagen: War „%1$s“ das Geld wert – oder verstaubt es schon?</string>
     <string name="notif_reflect_skipped">Nach 7 Tagen ohne „%1$s“: Vermisst du es überhaupt noch?</string>
+    <string name="notif_private_body">Öffne HourCost, um die Erinnerung zu sehen.</string>
+
+    <!-- Auto-Cooldown, Price Check on Thaw, Cart Editing -->
+    <string name="add_auto_cooldown_badge">Auto nach Preis</string>
+    <string name="ready_deal_reminder">„Nur heute!“-Angebot von %1$s – gibt’s noch?</string>
+    <string name="ready_parked_elapsed">Kaltgestellt %1$s</string>
+    <string name="detail_price_check_title">Preis-Abgleich beim Auftauen</string>
+    <string name="detail_price_check_deal_sub">Angebot war %1$s – prüf kurz, was es heute wirklich kostet.</string>
+    <string name="detail_price_check_parked_sub">Kaltgestellt %1$s – trag den heutigen Preis zum Vergleich ein.</string>
+    <string name="detail_price_check_label">Aktueller Preis heute (%1$s)</string>
+    <string name="detail_price_check_sub_label">Heutiger Monatspreis (%1$s/Mt.)</string>
+    <string name="detail_price_check_cheaper">−%1$s günstiger (−%2$d %%) – Warten hat sich schon gelohnt!</string>
+    <string name="detail_price_check_pricier">+%1$s teurer (+%2$d %%) – noch ein Grund, es zu lassen!</string>
+    <string name="detail_price_check_same">Exakt gleicher Preis – die Dringlichkeit war reines Marketing.</string>
+    <string name="detail_price_check_apply">Preis aktualisieren</string>
+    <string name="cart_missing_price_tap_hint">Ohne Preis – tippen zum Nachtragen</string>
+    <string name="cd_edit_cart_item">Artikelpreis und Menge bearbeiten</string>
+    <string name="cart_edit_unit_price_label">Einzelpreis (%1$s)</string>
+    <string name="cd_decrease_quantity">Menge verringern</string>
+    <string name="cd_increase_quantity">Menge erhöhen</string>
+
+    <!-- HourCost Wrapped Share Card -->
+    <string name="archive_wrapped_title">HourCost Rückblick teilen</string>
+    <string name="archive_wrapped_sub">Erstelle eine lokale Rückblick-Grafik deiner geretteten Zeit.</string>
+    <string name="archive_wrapped_cta">Erstellen</string>
+    <string name="wrapped_sheet_title">HourCost Rückblick</string>
+    <string name="wrapped_sheet_subtitle">100 % lokal gerendert – mit oder ohne genaue Beträge.</string>
+    <string name="wrapped_period_month">Dieser Monat</string>
+    <string name="wrapped_period_year">Dieses Jahr</string>
+    <string name="wrapped_period_all">Gesamt</string>
+    <string name="wrapped_hide_amounts_title">Beträge ausblenden</string>
+    <string name="wrapped_hide_amounts_sub">Zeigt Willenskraft %, Serie &amp; CO₂ statt Geldbeträgen</string>
+    <string name="wrapped_card_eyebrow">HOURCOST RÜCKBLICK · %1$s</string>
+    <string name="wrapped_hero_sub_anon">%1$d von %2$d Impulskäufen abgewehrt</string>
+    <string name="wrapped_hero_sub_money">%1$s Lebenszeit gerettet · %2$d abgewehrt</string>
+    <string name="wrapped_metric_resistance">Willenskraft</string>
+    <string name="wrapped_metric_streak">Beste Serie</string>
+    <string name="wrapped_metric_skipped">Abgewehrt</string>
+    <string name="wrapped_metric_co2">CO₂ gespart</string>
+    <string name="wrapped_top_trigger_line">Haupt-Trigger: %1$s</string>
+    <string name="wrapped_biggest_skip_anon">Größter Verzicht: %1$s</string>
+    <string name="wrapped_biggest_skip_money">Größter Verzicht: %1$s (%2$s)</string>
+    <string name="wrapped_footer_tagline">HourCost · 100 % Offline FOSS</string>
+    <string name="wrapped_share_chooser_title">HourCost Rückblick teilen</string>
+    <string name="wrapped_period_empty_hint">In diesem Zeitraum noch keine Entscheidungen – wähle oben einen anderen Zeitraum.</string>
+    <string name="wrapped_share_cta">Als Bild teilen</string>
+    <string name="toast_wrapped_share_failed">Rückblick-Bild konnte nicht geteilt werden</string>
+
+    <!-- App Lock & New Settings -->
+    <string name="cd_app_locked">App gesperrt</string>
+    <string name="lock_screen_subtitle">Entsperre dein Eisfach mit Biometrie oder deiner Geräte-PIN.</string>
+    <string name="lock_screen_cta">Entsperren</string>
+    <string name="lock_prompt_title">HourCost entsperren</string>
+    <string name="lock_prompt_subtitle">Mit Biometrie oder Geräte-PIN bestätigen</string>
+    <string name="settings_app_lock_title">App-Sperre (Biometrie / PIN)</string>
+    <string name="settings_app_lock_body">Schützt Beträge &amp; Bilanz beim Start, im Widget und nach App-Wechsel</string>
+    <string name="settings_app_lock_unavailable">Richte zuerst eine Geräte-PIN oder Biometrie in den Android-Einstellungen ein</string>
+    <string name="settings_auto_cooldown_title">Abkühl-Regel nach Preis</string>
+    <string name="settings_auto_cooldown_short">Auto</string>
+    <string name="settings_auto_cooldown_body">&lt; 30 %1$s → 24 Std. · &lt; 150 → 72 Std. · &lt; 500 → 7 Tage · ≥ 500 → 14 Tage</string>
+    <string name="toast_auto_cooldown_on">Preisabhängige Abkühlzeit aktiviert</string>
+    <string name="toast_auto_cooldown_off">Preisabhängige Abkühlzeit deaktiviert</string>
+    <string name="toast_app_lock_unavailable">Bitte zuerst eine Geräte-PIN oder Biometrie in den Android-Einstellungen einrichten</string>
+    <string name="toast_app_lock_on">App-Sperre aktiviert</string>
+    <string name="toast_app_lock_off">App-Sperre deaktiviert</string>
 </resources>

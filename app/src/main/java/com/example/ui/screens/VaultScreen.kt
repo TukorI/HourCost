@@ -184,6 +184,7 @@ fun VaultScreen(
           onSkip = { onSkipItem(item) },
           onBuy = { onBuyItem(item) },
           onClick = { onItemClick(item) },
+          nowMillis = uiState.nowMillis,
           modifier = Modifier.widthIn(max = 640.dp),
         )
       }

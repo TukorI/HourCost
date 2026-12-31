@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import android.content.res.Resources
 import com.example.notifications.CoolOffReminderScheduler
 import com.example.widget.CoolOffWidgetProvider
 import java.util.Locale
@@ -27,6 +28,11 @@ object LanguageManager {
   private const val KEY_LANGUAGE_TAG = "language_tag"
   private val initialSystemLocale: Locale = Locale.getDefault()
 
+  private fun currentSystemLocale(): Locale {
+    val locales = Resources.getSystem().configuration.locales
+    return if (!locales.isEmpty) locales[0] else initialSystemLocale
+  }
+
   fun getSavedLanguage(context: Context): AppLanguage {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       val localeManager = context.getSystemService(LocaleManager::class.java)
@@ -41,11 +47,30 @@ object LanguageManager {
     return AppLanguage.fromTag(prefs.getString(KEY_LANGUAGE_TAG, "").orEmpty())
   }
 
+  fun resolveLocale(context: Context): Locale {
+    val saved = getSavedLanguage(context)
+    return if (saved == AppLanguage.SYSTEM) {
+      currentSystemLocale()
+    } else {
+      Locale.forLanguageTag(saved.tag)
+    }
+  }
+
+  /**
+   * Returns a ConfigurationContext pinned to the user's selected in-app language.
+   * Safe to use from applicationContext (ViewModel toasts, WorkManager, AppWidgetProvider)
+   * on all API levels, including immediately after switching language on API 33+.
+   */
+  fun localizedContext(base: Context): Context {
+    val targetLocale = resolveLocale(base)
+    val config = Configuration(base.resources.configuration)
+    config.setLocale(targetLocale)
+    return base.createConfigurationContext(config)
+  }
+
   fun wrapContext(base: Context): Context {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
-    val prefs = base.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    val tag = prefs.getString(KEY_LANGUAGE_TAG, "").orEmpty()
-    val targetLocale = if (tag.isBlank()) initialSystemLocale else Locale.forLanguageTag(tag)
+    val targetLocale = resolveLocale(base)
     Locale.setDefault(targetLocale)
     val config = Configuration(base.resources.configuration)
     config.setLocale(targetLocale)
@@ -62,7 +87,7 @@ object LanguageManager {
       .apply()
 
     val targetLocale = if (language == AppLanguage.SYSTEM) {
-      initialSystemLocale
+      currentSystemLocale()
     } else {
       Locale.forLanguageTag(language.tag)
     }

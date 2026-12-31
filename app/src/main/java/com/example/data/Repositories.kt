@@ -35,6 +35,8 @@ data class UserSettings(
   val isSupporter: Boolean = false,
   val themeStyle: SupporterThemeStyle = SupporterThemeStyle.GRAPHITE,
   val budgetMode: Boolean = false,
+  val autoCooldownByPrice: Boolean = false,
+  val appLockEnabled: Boolean = false,
 ) {
   val freeMonthlyBudgetCents: Long
     get() = (monthlyNetCents - monthlyFixedCostsCents).coerceAtLeast(0L)
@@ -61,6 +63,8 @@ class UserSettingsRepository(context: Context) {
     val IS_SUPPORTER = booleanPreferencesKey("is_supporter")
     val THEME_STYLE = stringPreferencesKey("theme_style")
     val BUDGET_MODE = booleanPreferencesKey("budget_mode")
+    val AUTO_COOLDOWN_BY_PRICE = booleanPreferencesKey("auto_cooldown_by_price")
+    val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
   }
 
   val settingsFlow: Flow<UserSettings> =
@@ -80,7 +84,7 @@ class UserSettingsRepository(context: Context) {
         weeklyWorkHours = ((prefs[Keys.WEEKLY_WORK_HOURS_TENTHS] ?: 400) / 10.0).coerceIn(0.0, 168.0),
         dailyCommuteMinutes = (prefs[Keys.DAILY_COMMUTE_MINUTES] ?: 0).coerceIn(0, 360),
         workDaysPerWeek = (prefs[Keys.WORK_DAYS_PER_WEEK] ?: 5).coerceIn(1, 7),
-        defaultCooldownHours = prefs[Keys.DEFAULT_COOLDOWN_HOURS] ?: 72,
+        defaultCooldownHours = (prefs[Keys.DEFAULT_COOLDOWN_HOURS] ?: 72).coerceIn(1, 720),
         currencySymbol = prefs[Keys.CURRENCY_SYMBOL] ?: "€",
         savingsGoalName = prefs[Keys.SAVINGS_GOAL_NAME] ?: "",
         savingsGoalCents = (prefs[Keys.SAVINGS_GOAL_CENTS] ?: 0L).coerceAtLeast(0L),
@@ -90,6 +94,8 @@ class UserSettingsRepository(context: Context) {
         isSupporter = isSupporter,
         themeStyle = effectiveStyle,
         budgetMode = prefs[Keys.BUDGET_MODE] ?: false,
+        autoCooldownByPrice = prefs[Keys.AUTO_COOLDOWN_BY_PRICE] ?: false,
+        appLockEnabled = prefs[Keys.APP_LOCK_ENABLED] ?: false,
       )
     }
 
@@ -146,6 +152,19 @@ class UserSettingsRepository(context: Context) {
     }
   }
 
+  suspend fun setAutoCooldownByPrice(enabled: Boolean) {
+    appContext.coolOffDataStore.edit { prefs ->
+      prefs[Keys.AUTO_COOLDOWN_BY_PRICE] = enabled
+    }
+  }
+
+  suspend fun setAppLockEnabled(enabled: Boolean) {
+    com.example.ui.AppLockManager.syncLockFlag(appContext, enabled)
+    appContext.coolOffDataStore.edit { prefs ->
+      prefs[Keys.APP_LOCK_ENABLED] = enabled
+    }
+  }
+
   suspend fun updateCurrencySymbol(symbol: String) {
     appContext.coolOffDataStore.edit { prefs -> prefs[Keys.CURRENCY_SYMBOL] = symbol }
   }
@@ -178,6 +197,8 @@ class UserSettingsRepository(context: Context) {
   }
 
   suspend fun restoreSettings(settings: UserSettings) {
+    val safeAppLock = settings.appLockEnabled && com.example.ui.AppLockManager.canAuthenticate(appContext)
+    com.example.ui.AppLockManager.syncLockFlag(appContext, safeAppLock)
     appContext.coolOffDataStore.edit { prefs ->
       prefs[Keys.HOURLY_WAGE_CENTS] = settings.hourlyWageCents.coerceAtLeast(100L)
       prefs[Keys.USE_FREE_INCOME_MODE] = settings.useFreeIncomeMode
@@ -195,6 +216,8 @@ class UserSettingsRepository(context: Context) {
       prefs[Keys.IS_SUPPORTER] = settings.isSupporter
       prefs[Keys.THEME_STYLE] = settings.themeStyle.name
       prefs[Keys.BUDGET_MODE] = settings.budgetMode
+      prefs[Keys.AUTO_COOLDOWN_BY_PRICE] = settings.autoCooldownByPrice
+      prefs[Keys.APP_LOCK_ENABLED] = safeAppLock
       prefs[Keys.SETUP_BANNER_DISMISSED] = true
     }
   }

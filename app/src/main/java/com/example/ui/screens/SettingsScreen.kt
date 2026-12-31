@@ -33,7 +33,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
@@ -60,7 +62,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -84,6 +88,7 @@ import com.example.domain.CoolOffCalculators
 import com.example.domain.SupporterThemeStyle
 import com.example.notifications.CoolOffReminderScheduler
 import com.example.ui.AppLanguage
+import com.example.ui.AppLockManager
 import com.example.ui.CoolOffUiState
 import com.example.ui.LanguageManager
 import com.example.ui.components.SupporterSettingsCard
@@ -93,7 +98,7 @@ import java.util.Locale
 private val defaultCooldownChoices = listOf(24, 48, 72, 168, 336, 720)
 private val currencyChoices = listOf("€", "CHF", "$")
 
-private enum class SettingsSection { INCOME, APP, GOAL, BACKUP, SUPPORTER }
+enum class SettingsSection { INCOME, APP, GOAL, BACKUP, SUPPORTER }
 private enum class IncomeInputMode { QUICK, WORK, BUDGET }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -122,6 +127,8 @@ fun SettingsScreen(
   onSaveGoal: (String, Long) -> Unit,
   onSetDiscreetMode: (Boolean) -> Unit,
   onSetNotificationsEnabled: (Boolean) -> Unit,
+  onSetAutoCooldownByPrice: (Boolean) -> Unit = {},
+  onSetAppLockEnabled: (Boolean) -> Unit = {},
   onUnlockSupporter: () -> Unit,
   onSelectThemeStyle: (SupporterThemeStyle) -> Unit,
   buildExportCsv: () -> String,
@@ -129,14 +136,23 @@ fun SettingsScreen(
   onImportBackupJson: (String) -> Unit,
   onOpenCartImport: () -> Unit = {},
   onShowToast: (String) -> Unit,
+  requestedSection: SettingsSection? = null,
+  sectionRequestNonce: Int = 0,
   modifier: Modifier = Modifier,
 ) {
   val settings = uiState.settings
   val context = LocalContext.current
 
-  // Start with Income expanded only for first-time setup; otherwise keep all sections cleanly folded.
+  // Start with requested section (or Income for first-time setup); otherwise keep all sections cleanly folded.
   var expandedSection by rememberSaveable {
-    mutableStateOf(if (!settings.setupBannerDismissed) SettingsSection.INCOME else null)
+    mutableStateOf(requestedSection ?: if (!settings.setupBannerDismissed) SettingsSection.INCOME else null)
+  }
+  var appliedSectionNonce by rememberSaveable { mutableIntStateOf(sectionRequestNonce) }
+  LaunchedEffect(sectionRequestNonce, requestedSection) {
+    if (sectionRequestNonce != appliedSectionNonce) {
+      requestedSection?.let { expandedSection = it }
+      appliedSectionNonce = sectionRequestNonce
+    }
   }
   var incomeMode by rememberSaveable(settings.budgetMode, settings.useFreeIncomeMode) {
     mutableStateOf(
@@ -214,10 +230,14 @@ fun SettingsScreen(
   var hasNotificationPermission by remember {
     mutableStateOf(CoolOffReminderScheduler.hasNotificationPermission(context))
   }
+  var canUseDeviceLock by remember {
+    mutableStateOf(AppLockManager.canAuthenticate(context))
+  }
   DisposableEffect(lifecycleOwner, context) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_RESUME) {
         hasNotificationPermission = CoolOffReminderScheduler.hasNotificationPermission(context)
+        canUseDeviceLock = AppLockManager.canAuthenticate(context)
         selectedLanguage = LanguageManager.getSavedLanguage(context)
       }
     }
@@ -295,7 +315,12 @@ fun SettingsScreen(
     AppLanguage.GERMAN -> stringResource(R.string.settings_lang_de)
     AppLanguage.ENGLISH -> stringResource(R.string.settings_lang_en)
   }
-  val appSummary = "$langLabel · ${CoolOffCalculators.formatCooldownLabel(settings.defaultCooldownHours)} · ${settings.currencySymbol}"
+  val cooldownSummary = if (settings.autoCooldownByPrice) {
+    stringResource(R.string.settings_auto_cooldown_short)
+  } else {
+    CoolOffCalculators.formatCooldownLabel(settings.defaultCooldownHours)
+  }
+  val appSummary = "$langLabel · $cooldownSummary · ${settings.currencySymbol}"
   val goalSummary = if (settings.savingsGoalName.isNotBlank() && settings.savingsGoalCents > 0L) {
     if (settings.discreetMode) {
       settings.savingsGoalName
@@ -391,11 +416,15 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(10.dp))
         when (incomeMode) {
           IncomeInputMode.QUICK -> {
+            val previewQuickWageCents = remember(wageText, settings.hourlyWageCents) {
+              CoolOffCalculators.parsePriceToCents(wageText)?.takeIf { it >= 100L }
+                ?: settings.hourlyWageCents
+            }
             Text(
               text = stringResource(
                 R.string.settings_wage_example,
                 settings.currencySymbol,
-                CoolOffCalculators.formatWorkTime(10_000L, settings.hourlyWageCents),
+                CoolOffCalculators.formatWorkTimeDiscreet(10_000L, previewQuickWageCents, settings.discreetMode),
               ),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -509,7 +538,7 @@ fun SettingsScreen(
               )
               OutlinedTextField(
                 value = workDaysText,
-                onValueChange = { workDaysText = it },
+                onValueChange = { workDaysText = it.filter { ch -> ch.isDigit() }.take(1) },
                 label = { Text(stringResource(R.string.settings_work_days_label), maxLines = 1) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -519,7 +548,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
               value = commuteMinutesText,
-              onValueChange = { commuteMinutesText = it },
+              onValueChange = { commuteMinutesText = it.filter { ch -> ch.isDigit() }.take(3) },
               label = { Text(stringResource(R.string.settings_commute_label), maxLines = 1) },
               singleLine = true,
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -846,6 +875,50 @@ fun SettingsScreen(
           )
         }
 
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Fingerprint,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(modifier = Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.settings_app_lock_title),
+              style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+              text = stringResource(
+                if (canUseDeviceLock) R.string.settings_app_lock_body else R.string.settings_app_lock_unavailable,
+              ),
+              style = MaterialTheme.typography.bodySmall,
+              color = if (canUseDeviceLock) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+              } else {
+                MaterialTheme.colorScheme.secondary
+              },
+            )
+          }
+          Switch(
+            checked = settings.appLockEnabled && canUseDeviceLock,
+            onCheckedChange = { enable ->
+              if (enable && !canUseDeviceLock) {
+                onShowToast(context.getString(R.string.toast_app_lock_unavailable))
+              } else {
+                onSetAppLockEnabled(enable)
+              }
+            },
+            modifier = Modifier.testTag("app_lock_switch"),
+          )
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
         Text(
           text = stringResource(R.string.settings_default_cooldown),
@@ -864,6 +937,38 @@ fun SettingsScreen(
               modifier = Modifier.heightIn(min = 48.dp),
             )
           }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(modifier = Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.settings_auto_cooldown_title),
+              style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+              text = stringResource(R.string.settings_auto_cooldown_body, settings.currencySymbol),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          Switch(
+            checked = settings.autoCooldownByPrice,
+            onCheckedChange = onSetAutoCooldownByPrice,
+            modifier = Modifier.testTag("auto_cooldown_switch"),
+          )
         }
 
         Spacer(modifier = Modifier.height(10.dp))

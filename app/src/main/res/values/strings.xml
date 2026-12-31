@@ -35,7 +35,7 @@
     <string name="hero_metric_cooling">On ice</string>
     <string name="hero_metric_resistance">Willpower</string>
     <string name="hero_streak_format">%1$d%% · %2$d× streak</string>
-    <string name="hero_rate_format">%1$d %%</string>
+    <string name="hero_rate_format">%1$d%%</string>
     <string name="hero_real_goal">Real goal: %1$s</string>
     <string name="section_reflection">7-day confessional (%1$d)</string>
     <string name="section_ready">Thawed · Your verdict (%1$d)</string>
@@ -53,11 +53,13 @@
     <!-- Cards -->
     <string name="ready_badge">THAWED · TIME TO DECIDE</string>
     <string name="ready_work_mood">%1$s of life · %2$s</string>
+    <string name="ready_budget_mood">%1$s · %2$s</string>
     <string name="ready_prompt">The initial hype faded. Still “absolutely essential”?</string>
     <string name="action_skip">Skip it</string>
     <string name="action_buy">Buy it</string>
     <string name="cooling_work_badge">= %1$s of your life</string>
     <string name="cooling_work_badge_sub">= %1$s / year</string>
+    <string name="cooling_budget_badge_sub">%1$s / mo</string>
 
     <!-- Empty Vault Hero -->
     <string name="empty_eyebrow">REALITY CHECK</string>
@@ -92,6 +94,7 @@
     <string name="add_sub_toggle_sub">Calculates annual cost (×12) &amp; yearly life hours</string>
     <string name="add_sub_annual_preview">%1$s / year (= %2$s/mo × 12)</string>
     <string name="add_work_days_line">%1$s at %2$s/h</string>
+    <string name="add_tight_budget_line">Tight budget (0 %1$s buffer) · %2$s/h warning scale</string>
     <string name="add_cooldown_heading">How long should the dopamine cool down?</string>
     <string name="add_custom_days_chip">Custom</string>
     <string name="add_custom_days_label">Custom days (1–30)</string>
@@ -157,6 +160,7 @@
     <string name="detail_rechill_cta">Back on ice for 24h</string>
     <string name="early_buy_title">Hold on! Not thawed yet!</string>
     <string name="early_buy_body">“%1$s” still has %2$s left on ice and costs %3$s of your life. Sure you want to cave in already?</string>
+    <string name="early_buy_body_budget">“%1$s” still has %2$s left on ice and eats %3$s. Sure you want to cave in already?</string>
     <string name="early_buy_confirm">Yes, I cave</string>
     <string name="early_buy_dismiss">Back in the freezer</string>
 
@@ -174,6 +178,8 @@
     <string name="archive_empty_search_body">Either you never wanted it — or successfully repressed it.</string>
     <string name="archive_empty_title">No verdicts yet.</string>
     <string name="archive_empty_body">Once your first impulse thaws, your hall of fame starts here.</string>
+    <string name="archive_empty_filter_title">No “%1$s” entries yet.</string>
+    <string name="archive_empty_filter_body">Switch the filter above to see your other verdicts.</string>
     <string name="archive_cat_title">Where your money almost went</string>
     <string name="archive_cat_locked">Uncover your priciest impulse category.</string>
     <string name="archive_cat_unlock">Unlock</string>
@@ -321,4 +327,69 @@
     <string name="notif_reflect_title">7-day reality check</string>
     <string name="notif_reflect_bought">Be honest after 7 days: Was “%1$s” worth the money — or already gathering dust?</string>
     <string name="notif_reflect_skipped">After 7 days without “%1$s”: Do you even miss it?</string>
+    <string name="notif_private_body">Open HourCost to view your reminder.</string>
+
+    <!-- Auto-Cooldown, Price Check on Thaw, Cart Editing -->
+    <string name="add_auto_cooldown_badge">Auto by price</string>
+    <string name="ready_deal_reminder">“Limited deal” from %1$s — still around?</string>
+    <string name="ready_parked_elapsed">Parked %1$s</string>
+    <string name="detail_price_check_title">Price check on thaw</string>
+    <string name="detail_price_check_deal_sub">Deal parked %1$s — check what it actually costs today.</string>
+    <string name="detail_price_check_parked_sub">Parked %1$s — enter today\'s price to compare.</string>
+    <string name="detail_price_check_label">Today\'s price (%1$s)</string>
+    <string name="detail_price_check_sub_label">Today\'s monthly price (%1$s/mo)</string>
+    <string name="detail_price_check_cheaper">−%1$s cheaper (−%2$d%%) — waiting already paid off!</string>
+    <string name="detail_price_check_pricier">+%1$s pricier (+%2$d%%) — another reason to skip!</string>
+    <string name="detail_price_check_same">Exact same price — the urgency was pure marketing.</string>
+    <string name="detail_price_check_apply">Update item price</string>
+    <string name="cart_missing_price_tap_hint">No price — tap to enter</string>
+    <string name="cd_edit_cart_item">Edit item price and quantity</string>
+    <string name="cart_edit_unit_price_label">Unit price (%1$s)</string>
+    <string name="cd_decrease_quantity">Decrease quantity</string>
+    <string name="cd_increase_quantity">Increase quantity</string>
+
+    <!-- HourCost Wrapped Share Card -->
+    <string name="archive_wrapped_title">Share HourCost Wrapped</string>
+    <string name="archive_wrapped_sub">Create an offline recap image of your saved time &amp; willpower.</string>
+    <string name="archive_wrapped_cta">Create</string>
+    <string name="wrapped_sheet_title">HourCost Wrapped</string>
+    <string name="wrapped_sheet_subtitle">Rendered 100% locally — share with or without amounts.</string>
+    <string name="wrapped_period_month">This month</string>
+    <string name="wrapped_period_year">This year</string>
+    <string name="wrapped_period_all">All-time</string>
+    <string name="wrapped_hide_amounts_title">Hide exact amounts</string>
+    <string name="wrapped_hide_amounts_sub">Show willpower %, streak &amp; CO₂ instead of money</string>
+    <string name="wrapped_card_eyebrow">HOURCOST WRAPPED · %1$s</string>
+    <string name="wrapped_hero_sub_anon">%1$d of %2$d impulse buys resisted</string>
+    <string name="wrapped_hero_sub_money">%1$s of life time saved · %2$d resisted</string>
+    <string name="wrapped_metric_resistance">Willpower</string>
+    <string name="wrapped_metric_streak">Best streak</string>
+    <string name="wrapped_metric_skipped">Skipped</string>
+    <string name="wrapped_metric_co2">CO₂ avoided</string>
+    <string name="wrapped_top_trigger_line">Top trigger: %1$s</string>
+    <string name="wrapped_biggest_skip_anon">Biggest skip: %1$s</string>
+    <string name="wrapped_biggest_skip_money">Biggest skip: %1$s (%2$s)</string>
+    <string name="wrapped_footer_tagline">HourCost · 100% Offline FOSS</string>
+    <string name="wrapped_share_chooser_title">Share HourCost Wrapped</string>
+    <string name="wrapped_period_empty_hint">No decided items in this period yet — pick another period above.</string>
+    <string name="wrapped_share_cta">Share as image</string>
+    <string name="toast_wrapped_share_failed">Could not share recap image</string>
+
+    <!-- App Lock & New Settings -->
+    <string name="cd_app_locked">App locked</string>
+    <string name="lock_screen_subtitle">Unlock your freezer with biometrics or your device PIN.</string>
+    <string name="lock_screen_cta">Unlock</string>
+    <string name="lock_prompt_title">Unlock HourCost</string>
+    <string name="lock_prompt_subtitle">Confirm with biometrics or device PIN</string>
+    <string name="settings_app_lock_title">App lock (Biometrics / PIN)</string>
+    <string name="settings_app_lock_body">Protect amounts &amp; history on launch, on the widget, and after leaving the app</string>
+    <string name="settings_app_lock_unavailable">Set a device PIN, pattern, or fingerprint in Android Settings first</string>
+    <string name="settings_auto_cooldown_title">Auto-cooldown by price</string>
+    <string name="settings_auto_cooldown_short">Auto</string>
+    <string name="settings_auto_cooldown_body">&lt; 30 %1$s → 24h · &lt; 150 → 72h · &lt; 500 → 7d · ≥ 500 → 14d</string>
+    <string name="toast_auto_cooldown_on">Price-based auto-cooldown enabled</string>
+    <string name="toast_auto_cooldown_off">Price-based auto-cooldown disabled</string>
+    <string name="toast_app_lock_unavailable">Please set up a device PIN or biometrics in Android Settings first</string>
+    <string name="toast_app_lock_on">App lock enabled</string>
+    <string name="toast_app_lock_off">App lock disabled</string>
 </resources>

@@ -124,6 +124,20 @@ object CoolOffCalculators {
     }
   }
 
+  fun formatBudgetShareCompact(
+    priceCents: Long,
+    freeMonthlyBudgetCents: Long,
+    discreet: Boolean = false,
+    locale: Locale = Locale.getDefault(),
+  ): String? {
+    if (priceCents <= 0L || freeMonthlyBudgetCents <= 0L) return null
+    val de = isGerman(locale)
+    if (discreet) return if (de) "•• % Budget" else "••% budget"
+    val pct = (priceCents.toDouble() / freeMonthlyBudgetCents.toDouble()) * 100.0
+    val pctText = if (pct >= 10.0) String.format(locale, "%.0f", pct) else String.format(locale, "%.1f", pct)
+    return if (de) "$pctText % Budget" else "$pctText% budget"
+  }
+
   private val dotThousandsRegex = Regex("""^[1-9]\d{0,2}(?:\.\d{3})+$""")
   private val commaThousandsRegex = Regex("""^[1-9]\d{0,2}(?:,\d{3})+$""")
   private val trailingDashCentsRegex = Regex("""[.,][-–—]$""")
@@ -131,9 +145,11 @@ object CoolOffCalculators {
   fun parsePriceToCents(raw: String): Long? {
     val cleaned = raw
       .replace("€", "")
-      .replace("CHF", "")
       .replace("$", "")
+      .replace("EURO", "", ignoreCase = true)
       .replace("EUR", "", ignoreCase = true)
+      .replace("USD", "", ignoreCase = true)
+      .replace("CHF", "", ignoreCase = true)
       .replace(Regex("""\s+"""), "")
       .trim()
       .replace(trailingDashCentsRegex, "")
@@ -456,6 +472,34 @@ object CoolOffCalculators {
     when {
       hours % 24 == 0 && hours >= 96 -> "${hours / 24} days"
       else -> "${hours}h"
+    }
+  }
+
+  /**
+   * Price-tiered automatic cooldown rule:
+   * < 30 -> 24h, < 150 -> 72h, < 500 -> 7 days (168h), >= 500 -> 14 days (336h).
+   */
+  fun recommendedCooldownHoursForPrice(priceCents: Long): Int = when {
+    priceCents < 3_000L -> 24
+    priceCents < 15_000L -> 72
+    priceCents < 50_000L -> 168
+    else -> 336
+  }
+
+  fun formatElapsedSinceParked(
+    createdAtMillis: Long,
+    nowMillis: Long,
+    locale: Locale = Locale.getDefault(),
+  ): String {
+    val elapsedMillis = (nowMillis - createdAtMillis).coerceAtLeast(0L)
+    val totalHours = elapsedMillis / 3_600_000L
+    val days = totalHours / 24L
+    val de = isGerman(locale)
+    return when {
+      days >= 2L -> if (de) "vor $days Tagen" else "$days days ago"
+      days == 1L -> if (de) "vor 1 Tag" else "1 day ago"
+      totalHours >= 1L -> if (de) "vor $totalHours Std." else "${totalHours}h ago"
+      else -> if (de) "vor < 1 Std." else "< 1h ago"
     }
   }
 

@@ -13,6 +13,7 @@ import com.example.data.CoolOffDatabase
 import com.example.data.ItemStatus
 import com.example.data.UserSettingsRepository
 import com.example.domain.CoolOffCalculators
+import com.example.ui.LanguageManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -54,6 +55,7 @@ class CoolOffWidgetProvider : AppWidgetProvider() {
       manager: AppWidgetManager,
       ids: IntArray,
     ) {
+      val locContext = LanguageManager.localizedContext(context)
       val items = CoolOffDatabase.getInstance(context).coolOffDao().getAllItemsOnce()
       val settings = UserSettingsRepository(context).settingsFlow.first()
 
@@ -62,20 +64,23 @@ class CoolOffWidgetProvider : AppWidgetProvider() {
       val readyCount = items.count { it.isReady(now) }
       val coolingCount = items.count { it.itemStatus == ItemStatus.COOLING && !it.isReady(now) }
 
+      val hideWidgetAmount = settings.discreetMode || settings.appLockEnabled
       val savedDisplay = CoolOffCalculators.formatMoneyDiscreet(
         savedCents,
         settings.currencySymbol,
-        settings.discreetMode,
+        hideWidgetAmount,
       )
+      val eyebrowText = locContext.getString(R.string.widget_eyebrow)
+      val parkButtonText = locContext.getString(R.string.widget_park_cta)
       val statusLine = when {
         readyCount > 0 && coolingCount > 0 ->
-          context.getString(R.string.widget_status_ready_and_cooling, readyCount, coolingCount)
+          locContext.getString(R.string.widget_status_ready_and_cooling, readyCount, coolingCount)
         readyCount > 0 ->
-          context.getString(R.string.widget_status_ready_only, readyCount)
+          locContext.getString(R.string.widget_status_ready_only, readyCount)
         coolingCount > 0 ->
-          context.getString(R.string.widget_status_cooling_only, coolingCount)
+          locContext.getString(R.string.widget_status_cooling_only, coolingCount)
         else ->
-          context.getString(R.string.widget_empty_status)
+          locContext.getString(R.string.widget_empty_status)
       }
 
       val openAppIntent = PendingIntent.getActivity(
@@ -99,8 +104,10 @@ class CoolOffWidgetProvider : AppWidgetProvider() {
 
       ids.forEach { widgetId ->
         val views = RemoteViews(context.packageName, R.layout.widget_cooloff).apply {
+          setTextViewText(R.id.widget_eyebrow, eyebrowText)
           setTextViewText(R.id.widget_saved_value, savedDisplay)
           setTextViewText(R.id.widget_status_line, statusLine)
+          setTextViewText(R.id.widget_park_button, parkButtonText)
           setOnClickPendingIntent(R.id.widget_root, openAppIntent)
           setOnClickPendingIntent(R.id.widget_park_button, quickParkIntent)
         }

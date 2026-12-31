@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -139,11 +140,15 @@ data class CoolOffUiState(
     }
 
   val topTriggerMood: ImpulseMood?
-    get() = items
-      .groupingBy { it.itemMood }
-      .eachCount()
-      .maxByOrNull { it.value }
-      ?.key
+    get() {
+      val decided = skippedItems + boughtItems
+      val source = if (decided.isNotEmpty()) decided else items
+      return source
+        .groupingBy { it.itemMood }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.key
+    }
 
   val regretCount: Int
     get() = boughtItems.count { it.itemReflection == ReflectionAnswer.NO }
@@ -212,6 +217,26 @@ class CoolOffViewModel(
     initialValue = CoolOffUiState(),
   )
 
+  private fun tr(resId: Int, vararg formatArgs: Any): String {
+    val ctx = LanguageManager.localizedContext(appContext)
+    return if (formatArgs.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *formatArgs)
+  }
+
+  private fun scheduleReminderForItem(itemId: Long, item: CoolOffItem, now: Long) {
+    if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
+      CoolOffReminderScheduler.scheduleUnlockReminder(appContext, itemId, item.unlockAtMillis)
+    } else if (
+      item.itemStatus != ItemStatus.COOLING &&
+      item.itemReflection == ReflectionAnswer.NONE
+    ) {
+      val decided = item.decidedAtMillis ?: now
+      val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
+      if (remainingDelay > 0L) {
+        CoolOffReminderScheduler.scheduleReflectionReminder(appContext, itemId, remainingDelay)
+      }
+    }
+  }
+
   init {
     viewModelScope.launch {
       repository.allItems.collectLatest { items ->
@@ -220,6 +245,9 @@ class CoolOffViewModel(
           .map { it.id }
           .toSet()
         while (true) {
+          if (nowFlow.subscriptionCount.value == 0) {
+            nowFlow.subscriptionCount.first { it > 0 }
+          }
           val now = System.currentTimeMillis()
           nowFlow.value = now
           val currentReadyIds = items
@@ -309,7 +337,7 @@ class CoolOffViewModel(
     )
     viewModelScope.launch {
       val insertedId = repository.addItem(item)
-      if (uiState.value.settings.notificationsEnabled) {
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, insertedId, item.unlockAtMillis)
       }
       nowFlow.value = System.currentTimeMillis()
@@ -350,7 +378,7 @@ class CoolOffViewModel(
     }
     viewModelScope.launch {
       val insertedIds = repository.importItems(entities)
-      if (uiState.value.settings.notificationsEnabled) {
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
         entities.zip(insertedIds).forEach { (entity, newId) ->
           CoolOffReminderScheduler.scheduleUnlockReminder(appContext, newId, entity.unlockAtMillis)
         }
@@ -359,9 +387,9 @@ class CoolOffViewModel(
       CoolOffWidgetProvider.requestRefresh(appContext)
       val label = CoolOffCalculators.formatCooldownLabel(safeHours)
       val message = if (entities.size == 1) {
-        appContext.getString(R.string.toast_cart_imported_single, label)
+        tr(R.string.toast_cart_imported_single, label)
       } else {
-        appContext.getString(R.string.toast_cart_imported, entities.size, label)
+        tr(R.string.toast_cart_imported, entities.size, label)
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
@@ -392,7 +420,7 @@ class CoolOffViewModel(
         ),
       )
       CoolOffWidgetProvider.requestRefresh(appContext)
-      _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_item_updated)))
+      _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_item_updated)))
     }
   }
 
@@ -400,14 +428,15 @@ class CoolOffViewModel(
     viewModelScope.launch {
       repository.decide(item.id, ItemStatus.SKIPPED)
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
-      if (uiState.value.settings.notificationsEnabled) {
+      val settings = settingsRepository.settingsFlow.first()
+      if (settings.notificationsEnabled) {
         CoolOffReminderScheduler.scheduleReflectionReminder(appContext, item.id)
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
       val saved = CoolOffCalculators.formatMoneyWholeDiscreet(
         item.priceCents,
-        uiState.value.settings.currencySymbol,
-        uiState.value.settings.discreetMode,
+        settings.currencySymbol,
+        settings.discreetMode,
       )
       _events.emit(VaultEvent.ShowMessage(SatireCopy.skipToast(saved, item.id), undoItem = item))
     }
@@ -417,7 +446,7 @@ class CoolOffViewModel(
     viewModelScope.launch {
       repository.decide(item.id, ItemStatus.BOUGHT)
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
-      if (uiState.value.settings.notificationsEnabled) {
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
         CoolOffReminderScheduler.scheduleReflectionReminder(appContext, item.id)
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
@@ -430,12 +459,12 @@ class CoolOffViewModel(
       repository.saveReflection(item.id, answer)
       val message = when {
         item.itemStatus == ItemStatus.SKIPPED && answer == ReflectionAnswer.NO ->
-          appContext.getString(R.string.toast_reflect_skipped_no)
+          tr(R.string.toast_reflect_skipped_no)
         item.itemStatus == ItemStatus.SKIPPED && answer == ReflectionAnswer.YES ->
-          appContext.getString(R.string.toast_reflect_skipped_yes)
+          tr(R.string.toast_reflect_skipped_yes)
         item.itemStatus == ItemStatus.BOUGHT && answer == ReflectionAnswer.YES ->
-          appContext.getString(R.string.toast_reflect_bought_yes)
-        else -> appContext.getString(R.string.toast_reflect_bought_no)
+          tr(R.string.toast_reflect_bought_yes)
+        else -> tr(R.string.toast_reflect_bought_no)
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
@@ -445,28 +474,8 @@ class CoolOffViewModel(
     viewModelScope.launch {
       repository.updateItem(previousItem)
       CoolOffReminderScheduler.cancelForItem(appContext, previousItem.id)
-      if (uiState.value.settings.notificationsEnabled) {
-        val now = System.currentTimeMillis()
-        if (previousItem.itemStatus == ItemStatus.COOLING && previousItem.unlockAtMillis > now) {
-          CoolOffReminderScheduler.scheduleUnlockReminder(
-            appContext,
-            previousItem.id,
-            previousItem.unlockAtMillis,
-          )
-        } else if (
-          previousItem.itemStatus != ItemStatus.COOLING &&
-          previousItem.itemReflection == ReflectionAnswer.NONE
-        ) {
-          val decided = previousItem.decidedAtMillis ?: now
-          val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
-          if (remainingDelay > 0L) {
-            CoolOffReminderScheduler.scheduleReflectionReminder(
-              appContext,
-              previousItem.id,
-              remainingDelay,
-            )
-          }
-        }
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
+        scheduleReminderForItem(previousItem.id, previousItem, System.currentTimeMillis())
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
     }
@@ -479,14 +488,14 @@ class CoolOffViewModel(
       val newUnlock = now + safeHours * 3_600_000L
       repository.restoreCooling(item.id, safeHours, now)
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
-      if (uiState.value.settings.notificationsEnabled) {
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
       nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
       val label = CoolOffCalculators.formatCooldownLabel(safeHours)
       _events.emit(
-        VaultEvent.ShowMessage(appContext.getString(R.string.toast_moved_back_cooling, label)),
+        VaultEvent.ShowMessage(tr(R.string.toast_moved_back_cooling, label)),
       )
     }
   }
@@ -498,13 +507,13 @@ class CoolOffViewModel(
       val base = maxOf(item.unlockAtMillis, now)
       val newUnlock = base + safeExtra * 3_600_000L
       repository.extendCooldown(item.id, safeExtra, now)
-      if (uiState.value.settings.notificationsEnabled) {
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
         CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, newUnlock)
       }
       nowFlow.value = System.currentTimeMillis()
       CoolOffWidgetProvider.requestRefresh(appContext)
       _events.emit(
-        VaultEvent.ShowMessage(appContext.getString(R.string.toast_extended_cooling, safeExtra)),
+        VaultEvent.ShowMessage(tr(R.string.toast_extended_cooling, safeExtra)),
       )
     }
   }
@@ -515,7 +524,7 @@ class CoolOffViewModel(
       CoolOffReminderScheduler.cancelForItem(appContext, item.id)
       CoolOffWidgetProvider.requestRefresh(appContext)
       _events.emit(
-        VaultEvent.ShowMessage(appContext.getString(R.string.toast_deleted), undoItem = item),
+        VaultEvent.ShowMessage(tr(R.string.toast_deleted), undoItem = item),
       )
     }
   }
@@ -523,20 +532,8 @@ class CoolOffViewModel(
   fun restoreDeletedItem(item: CoolOffItem) {
     viewModelScope.launch {
       val restoredId = repository.addItem(item)
-      if (uiState.value.settings.notificationsEnabled) {
-        val now = System.currentTimeMillis()
-        if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
-          CoolOffReminderScheduler.scheduleUnlockReminder(appContext, restoredId, item.unlockAtMillis)
-        } else if (
-          item.itemStatus != ItemStatus.COOLING &&
-          item.itemReflection == ReflectionAnswer.NONE
-        ) {
-          val decided = item.decidedAtMillis ?: now
-          val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
-          if (remainingDelay > 0L) {
-            CoolOffReminderScheduler.scheduleReflectionReminder(appContext, restoredId, remainingDelay)
-          }
-        }
+      if (settingsRepository.settingsFlow.first().notificationsEnabled) {
+        scheduleReminderForItem(restoredId, item, System.currentTimeMillis())
       }
       CoolOffWidgetProvider.requestRefresh(appContext)
     }
@@ -545,7 +542,7 @@ class CoolOffViewModel(
   fun updateHourlyWage(cents: Long) {
     viewModelScope.launch {
       settingsRepository.updateHourlyWageCents(cents)
-      _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_wage_updated)))
+      _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_wage_updated)))
     }
   }
 
@@ -565,7 +562,7 @@ class CoolOffViewModel(
     )
     if (freeHourly == null) {
       viewModelScope.launch {
-        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_free_wage_invalid)))
+        _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_free_wage_invalid)))
       }
       return
     }
@@ -580,10 +577,10 @@ class CoolOffViewModel(
       )
       val formatted = CoolOffCalculators.formatMoneyWholeIfClean(
         freeHourly,
-        uiState.value.settings.currencySymbol,
+        settingsRepository.settingsFlow.first().currencySymbol,
       )
       _events.emit(
-        VaultEvent.ShowMessage(appContext.getString(R.string.toast_free_wage_saved, formatted)),
+        VaultEvent.ShowMessage(tr(R.string.toast_free_wage_saved, formatted)),
       )
     }
   }
@@ -594,7 +591,7 @@ class CoolOffViewModel(
   ) {
     if (monthlyNetCents <= 0L) {
       viewModelScope.launch {
-        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_budget_invalid)))
+        _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_budget_invalid)))
       }
       return
     }
@@ -612,13 +609,13 @@ class CoolOffViewModel(
         equivalentHourlyCents = equivalentHourly,
       )
       val message = if (isTightBudget) {
-        appContext.getString(R.string.toast_budget_tight_saved)
+        tr(R.string.toast_budget_tight_saved)
       } else {
         val formattedBudget = CoolOffCalculators.formatMoneyWholeIfClean(
           freeBudget,
-          uiState.value.settings.currencySymbol,
+          settingsRepository.settingsFlow.first().currencySymbol,
         )
-        appContext.getString(R.string.toast_budget_saved, formattedBudget)
+        tr(R.string.toast_budget_saved, formattedBudget)
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
@@ -626,6 +623,33 @@ class CoolOffViewModel(
 
   fun updateDefaultCooldown(hours: Int) {
     viewModelScope.launch { settingsRepository.updateDefaultCooldownHours(hours) }
+  }
+
+  fun setAutoCooldownByPrice(enabled: Boolean) {
+    viewModelScope.launch {
+      settingsRepository.setAutoCooldownByPrice(enabled)
+      _events.emit(
+        VaultEvent.ShowMessage(
+          tr(if (enabled) R.string.toast_auto_cooldown_on else R.string.toast_auto_cooldown_off),
+        ),
+      )
+    }
+  }
+
+  fun setAppLockEnabled(enabled: Boolean) {
+    viewModelScope.launch {
+      if (enabled && !AppLockManager.canAuthenticate(appContext)) {
+        _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_app_lock_unavailable)))
+        return@launch
+      }
+      settingsRepository.setAppLockEnabled(enabled)
+      CoolOffWidgetProvider.requestRefresh(appContext)
+      _events.emit(
+        VaultEvent.ShowMessage(
+          tr(if (enabled) R.string.toast_app_lock_on else R.string.toast_app_lock_off),
+        ),
+      )
+    }
   }
 
   fun updateCurrency(symbol: String) {
@@ -639,17 +663,17 @@ class CoolOffViewModel(
     viewModelScope.launch {
       settingsRepository.updateSavingsGoal(name, targetCents)
       val message = if (name.isBlank() || targetCents <= 0L) {
-        appContext.getString(R.string.toast_goal_removed)
+        tr(R.string.toast_goal_removed)
       } else {
-        appContext.getString(R.string.toast_goal_saved)
+        tr(R.string.toast_goal_saved)
       }
       _events.emit(VaultEvent.ShowMessage(message))
     }
   }
 
   fun toggleDiscreetMode() {
-    val next = !uiState.value.settings.discreetMode
     viewModelScope.launch {
+      val next = !settingsRepository.settingsFlow.first().discreetMode
       settingsRepository.setDiscreetMode(next)
       CoolOffWidgetProvider.requestRefresh(appContext)
     }
@@ -668,28 +692,13 @@ class CoolOffViewModel(
       val items = repository.getAllItemsOnce()
       val now = System.currentTimeMillis()
       if (enabled) {
-        items.forEach { item ->
-          if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
-            CoolOffReminderScheduler.scheduleUnlockReminder(appContext, item.id, item.unlockAtMillis)
-          } else if (
-            item.itemStatus != ItemStatus.COOLING &&
-            item.itemReflection == ReflectionAnswer.NONE
-          ) {
-            val decided = item.decidedAtMillis ?: now
-            val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
-            if (remainingDelay > 0L) {
-              CoolOffReminderScheduler.scheduleReflectionReminder(appContext, item.id, remainingDelay)
-            }
-          }
-        }
+        items.forEach { item -> scheduleReminderForItem(item.id, item, now) }
       } else {
         items.forEach { CoolOffReminderScheduler.cancelForItem(appContext, it.id) }
       }
       _events.emit(
         VaultEvent.ShowMessage(
-          appContext.getString(
-            if (enabled) R.string.toast_notif_enabled else R.string.toast_notif_paused,
-          ),
+          tr(if (enabled) R.string.toast_notif_enabled else R.string.toast_notif_paused),
         ),
       )
     }
@@ -698,19 +707,17 @@ class CoolOffViewModel(
   fun unlockSupporter() {
     viewModelScope.launch {
       settingsRepository.unlockSupporter()
-      _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_supporter_unlocked)))
+      _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_supporter_unlocked)))
     }
   }
 
   fun selectThemeStyle(style: com.example.domain.SupporterThemeStyle) {
-    val currentSettings = uiState.value.settings
-    if (style.requiresSupporter && !currentSettings.isSupporter) {
-      viewModelScope.launch {
-        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_theme_locked)))
-      }
-      return
-    }
     viewModelScope.launch {
+      val currentSettings = settingsRepository.settingsFlow.first()
+      if (style.requiresSupporter && !currentSettings.isSupporter) {
+        _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_theme_locked)))
+        return@launch
+      }
       settingsRepository.updateThemeStyle(style)
     }
   }
@@ -738,47 +745,38 @@ class CoolOffViewModel(
       CoolOffBackup.decodeJson(rawJson).onSuccess { payload ->
         payload.settings?.let { settingsRepository.restoreSettings(it) }
         val notificationsActive = payload.settings?.notificationsEnabled
-          ?: uiState.value.settings.notificationsEnabled
+          ?: settingsRepository.settingsFlow.first().notificationsEnabled
         val existingItems = repository.getAllItemsOnce()
         val uniqueNewItems = CoolOffBackup.filterNewItems(payload.items, existingItems)
         val skippedDuplicates = payload.items.size - uniqueNewItems.size
+        val now = System.currentTimeMillis()
 
         if (uniqueNewItems.isNotEmpty()) {
           val insertedIds = repository.importItems(uniqueNewItems)
           if (notificationsActive) {
-            val now = System.currentTimeMillis()
             uniqueNewItems.zip(insertedIds).forEach { (item, newId) ->
-              if (item.itemStatus == ItemStatus.COOLING && item.unlockAtMillis > now) {
-                CoolOffReminderScheduler.scheduleUnlockReminder(appContext, newId, item.unlockAtMillis)
-              } else if (
-                item.itemStatus != ItemStatus.COOLING &&
-                item.itemReflection == ReflectionAnswer.NONE
-              ) {
-                val decided = item.decidedAtMillis ?: now
-                val remainingDelay = (decided + CoolOffItem.REFLECTION_DELAY_MILLIS) - now
-                if (remainingDelay > 0L) {
-                  CoolOffReminderScheduler.scheduleReflectionReminder(appContext, newId, remainingDelay)
-                }
-              }
+              scheduleReminderForItem(newId, item, now)
             }
           }
         }
-        if (!notificationsActive) {
+        if (notificationsActive) {
+          existingItems.forEach { item -> scheduleReminderForItem(item.id, item, now) }
+        } else {
           existingItems.forEach { CoolOffReminderScheduler.cancelForItem(appContext, it.id) }
         }
         nowFlow.value = System.currentTimeMillis()
         CoolOffWidgetProvider.requestRefresh(appContext)
         val message = when {
           uniqueNewItems.isEmpty() && skippedDuplicates > 0 ->
-            appContext.getString(R.string.toast_import_all_dups, skippedDuplicates)
+            tr(R.string.toast_import_all_dups, skippedDuplicates)
           skippedDuplicates > 0 ->
-            appContext.getString(R.string.toast_import_with_dups, uniqueNewItems.size, skippedDuplicates)
+            tr(R.string.toast_import_with_dups, uniqueNewItems.size, skippedDuplicates)
           else ->
-            appContext.getString(R.string.toast_import_success, uniqueNewItems.size)
+            tr(R.string.toast_import_success, uniqueNewItems.size)
         }
         _events.emit(VaultEvent.ShowMessage(message))
       }.onFailure {
-        _events.emit(VaultEvent.ShowMessage(appContext.getString(R.string.toast_backup_unreadable)))
+        _events.emit(VaultEvent.ShowMessage(tr(R.string.toast_backup_unreadable)))
       }
     }
   }
