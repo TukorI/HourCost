@@ -796,6 +796,52 @@ fun SettingsScreen(
         Row(
           modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 44.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = stringResource(R.string.settings_sec_app),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            text = stringResource(R.string.settings_version_label, "1.4.0"),
+            style = MonoMediumStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = stringResource(R.string.settings_sec_app),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            text = stringResource(R.string.settings_version_label, "1.4.0"),
+            style = MonoMediumStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
             .heightIn(min = 52.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {

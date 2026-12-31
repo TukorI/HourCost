@@ -214,6 +214,7 @@
     <string name="settings_lang_system">System</string>
     <string name="settings_lang_de">Deutsch</string>
     <string name="settings_lang_en">English</string>
+    <string name="settings_version_label">Version %1$s</string>
     <string name="settings_wage_free_title">Disposable hourly wage (brutally honest)</string>
     <string name="settings_wage_direct_title">Your life-time exchange rate</string>
     <string name="settings_wage_example">100 %1$s currently cost you %2$s of your finite life time.</string>

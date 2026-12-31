@@ -214,6 +214,7 @@
     <string name="settings_lang_system">System</string>
     <string name="settings_lang_de">Deutsch</string>
     <string name="settings_lang_en">English</string>
+    <string name="settings_version_label">Version %1$s</string>
     <string name="settings_wage_free_title">Frei verfügbarer Stundenlohn (brutal ehrlich)</string>
     <string name="settings_wage_direct_title">Dein Lebenszeit-Umrechnungskurs</string>
     <string name="settings_wage_example">100 %1$s kosten dich aktuell %2$s deiner endlichen Lebenszeit.</string>
